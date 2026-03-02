@@ -1,0 +1,57 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-width: 320px;
+}
+
+/* ── Responsive overrides ──────────────────────────────────────────────────── */
+
+/* Tighter padding on small screens */
+@media (max-width: 600px) {
+  /* App main padding */
+  .fui-FluentProvider .krnl-main {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* Ensure dropzone isn't huge on small screens */
+@media (max-width: 480px) {
+  /* Reduce dropzone vertical padding */
+  [role="button"][aria-label] {
+    padding-top: 24px;
+    padding-bottom: 24px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* Scrollbar (Chromium) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.4);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.65);
+}
