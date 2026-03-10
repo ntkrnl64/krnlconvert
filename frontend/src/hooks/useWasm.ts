@@ -5,6 +5,7 @@ import type { ConvertOptions } from '../wasm/types'
 
 export interface WasmExports {
   convert_image(data: Uint8Array, format: string, opts: ConvertOptions): Uint8Array
+  convert_svg(data: Uint8Array, format: string, opts: ConvertOptions): Uint8Array
   get_image_info(data: Uint8Array): string
   ConvertOptions: new () => ConvertOptions
 }

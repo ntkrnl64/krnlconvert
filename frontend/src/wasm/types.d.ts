@@ -16,6 +16,8 @@ export class ConvertOptions {
   grayscale: boolean
   /** PNG compression level: 0 = fast, 1 = default, 2 = best. */
   png_compression: number
+  /** Scale multiplier for SVG rasterization (e.g. 2.0 = 2× native size). Default: 1.0. */
+  svg_scale: number
   /** Free WASM memory. Call after use. */
   free(): void
 }
@@ -28,6 +30,20 @@ export class ConvertOptions {
  * @returns  Encoded output bytes.
  */
 export function convert_image(
+  input_data: Uint8Array,
+  output_format: string,
+  options: ConvertOptions,
+): Uint8Array
+
+/**
+ * Rasterize an SVG and convert it to a raster image format.
+ * @param input_data  Raw SVG bytes.
+ * @param output_format  One of: "png" | "jpeg" | "webp" | "bmp" | "gif" | "ico"
+ * @param options  Conversion settings. `svg_scale` multiplies the native SVG dimensions
+ *                 when no explicit width/height is set.
+ * @returns  Encoded output bytes.
+ */
+export function convert_svg(
   input_data: Uint8Array,
   output_format: string,
   options: ConvertOptions,

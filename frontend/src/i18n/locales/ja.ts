@@ -33,6 +33,12 @@ export default {
   optMaintainAspect: 'アスペクト比を維持',
   optGrayscale: 'グレースケールに変換',
 
+  // SVG options
+  optSvgSection: 'SVG オプション',
+  optSvgScale: 'レンダリングスケール',
+  optSvgScaleHint: 'SVG のネイティブサイズに掛け合わせます。上の幅/高さを指定すると上書きされます。',
+  optSvgScaleNative: 'ネイティブ',
+
   // PDF options
   optPdfSection: 'PDF オプション',
   optPdfDpi: 'レンダリング DPI',

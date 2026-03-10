@@ -33,6 +33,12 @@ export default {
   optMaintainAspect: 'Maintain aspect ratio',
   optGrayscale: 'Convert to grayscale',
 
+  // SVG options
+  optSvgSection: 'SVG options',
+  optSvgScale: 'Render scale',
+  optSvgScaleHint: 'Multiplies the native SVG size. Overridden by explicit width/height above.',
+  optSvgScaleNative: 'native',
+
   // PDF options
   optPdfSection: 'PDF options',
   optPdfDpi: 'Render DPI',

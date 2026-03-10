@@ -1,5 +1,5 @@
 use image::{
-    ImageFormat, ImageReader,
+    DynamicImage, ImageFormat, ImageReader,
     codecs::{
         jpeg::JpegEncoder,
         png::{CompressionType, FilterType, PngEncoder},
@@ -30,6 +30,9 @@ pub struct ConvertOptions {
     pub grayscale: bool,
     /// PNG compression level: 0 = fast, 1 = default, 2 = best.
     pub png_compression: u8,
+    /// Scale multiplier for SVG rasterization when no explicit width/height is set.
+    /// Default: 1.0 (native SVG size). Values like 2.0 double the output dimensions.
+    pub svg_scale: f32,
 }
 
 #[wasm_bindgen]
@@ -43,6 +46,7 @@ impl ConvertOptions {
             maintain_aspect: true,
             grayscale: false,
             png_compression: 1,
+            svg_scale: 1.0,
         }
     }
 }
@@ -62,7 +66,6 @@ pub fn convert_image(
     output_format: &str,
     options: &ConvertOptions,
 ) -> Result<Vec<u8>, JsValue> {
-    // ── Decode ──────────────────────────────────────────────────────────────
     let reader = ImageReader::new(Cursor::new(input_data))
         .with_guessed_format()
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
@@ -71,7 +74,6 @@ pub fn convert_image(
         .decode()
         .map_err(|e| JsValue::from_str(&e.to_string()))?;
 
-    // ── Transforms ──────────────────────────────────────────────────────────
     if options.grayscale {
         img = img.grayscale();
     }
@@ -88,7 +90,94 @@ pub fn convert_image(
         img = img.resize(new_w, new_h, imageops::FilterType::Lanczos3);
     }
 
-    // ── Encode ───────────────────────────────────────────────────────────────
+    encode_image(img, output_format, options)
+}
+
+/// Rasterize an SVG file and convert it to a raster image format.
+///
+/// The SVG is rendered directly at the target resolution (width/height from
+/// options), avoiding quality loss from an intermediate resize step.
+#[wasm_bindgen]
+pub fn convert_svg(
+    input_data: &[u8],
+    output_format: &str,
+    options: &ConvertOptions,
+) -> Result<Vec<u8>, JsValue> {
+    use resvg::{tiny_skia, usvg};
+
+    let opt = usvg::Options::default();
+    let tree = usvg::Tree::from_data(input_data, &opt)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+
+    let svg_size = tree.size().to_int_size();
+    let (target_w, target_h) = if options.width != 0 || options.height != 0 {
+        // Explicit pixel dimensions take precedence
+        calc_dimensions(
+            svg_size.width(),
+            svg_size.height(),
+            options.width,
+            options.height,
+            options.maintain_aspect,
+        )
+    } else {
+        // No explicit dimensions: apply scale multiplier to native SVG size
+        let scale = if options.svg_scale > 0.0 { options.svg_scale } else { 1.0 };
+        (
+            ((svg_size.width() as f32 * scale).round() as u32).max(1),
+            ((svg_size.height() as f32 * scale).round() as u32).max(1),
+        )
+    };
+
+    let scale_x = target_w as f32 / svg_size.width() as f32;
+    let scale_y = target_h as f32 / svg_size.height() as f32;
+    let transform = tiny_skia::Transform::from_scale(scale_x, scale_y);
+
+    let mut pixmap = tiny_skia::Pixmap::new(target_w, target_h)
+        .ok_or_else(|| JsValue::from_str("Failed to allocate pixmap for SVG"))?;
+
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+
+    let rgba_data = pixmap.take();
+    let img_buf = image::RgbaImage::from_raw(target_w, target_h, rgba_data)
+        .ok_or_else(|| JsValue::from_str("Failed to create image from SVG pixmap"))?;
+    let mut img = DynamicImage::ImageRgba8(img_buf);
+
+    if options.grayscale {
+        img = img.grayscale();
+    }
+
+    encode_image(img, output_format, options)
+}
+
+/// Return basic image metadata as a JSON string:
+/// `{ "width": N, "height": N, "format": "PNG", "color": "Rgba8" }`
+#[wasm_bindgen]
+pub fn get_image_info(input_data: &[u8]) -> Result<String, JsValue> {
+    let reader = ImageReader::new(Cursor::new(input_data))
+        .with_guessed_format()
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+
+    let fmt = reader
+        .format()
+        .map(|f| format!("{f:?}"))
+        .unwrap_or_else(|| "Unknown".to_string());
+
+    let img = reader
+        .decode()
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+
+    Ok(format!(
+        r#"{{"width":{},"height":{},"format":"{}","color":"{:?}"}}"#,
+        img.width(),
+        img.height(),
+        fmt,
+        img.color(),
+    ))
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+fn encode_image(img: DynamicImage, output_format: &str, options: &ConvertOptions) -> Result<Vec<u8>, JsValue> {
     let mut buf: Vec<u8> = Vec::new();
     let mut cursor = Cursor::new(&mut buf);
 
@@ -141,34 +230,6 @@ pub fn convert_image(
 
     Ok(buf)
 }
-
-/// Return basic image metadata as a JSON string:
-/// `{ "width": N, "height": N, "format": "PNG", "color": "Rgba8" }`
-#[wasm_bindgen]
-pub fn get_image_info(input_data: &[u8]) -> Result<String, JsValue> {
-    let reader = ImageReader::new(Cursor::new(input_data))
-        .with_guessed_format()
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
-
-    let fmt = reader
-        .format()
-        .map(|f| format!("{f:?}"))
-        .unwrap_or_else(|| "Unknown".to_string());
-
-    let img = reader
-        .decode()
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
-
-    Ok(format!(
-        r#"{{"width":{},"height":{},"format":"{}","color":"{:?}"}}"#,
-        img.width(),
-        img.height(),
-        fmt,
-        img.color(),
-    ))
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
 
 fn calc_dimensions(
     orig_w: u32,

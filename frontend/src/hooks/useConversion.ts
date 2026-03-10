@@ -103,10 +103,14 @@ async function convertImageFile(
   opts.maintain_aspect = settings.maintainAspect
   opts.grayscale = settings.grayscale
   opts.png_compression = settings.pngCompression
+  opts.svg_scale = settings.svgScale
 
+  const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
   let output: Uint8Array
   try {
-    output = wasm.convert_image(input, settings.format, opts)
+    output = isSvg
+      ? wasm.convert_svg(input, settings.format, opts)
+      : wasm.convert_image(input, settings.format, opts)
   } finally {
     opts.free()
   }

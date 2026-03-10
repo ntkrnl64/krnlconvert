@@ -33,6 +33,12 @@ export default {
   optMaintainAspect: '保持宽高比',
   optGrayscale: '转换为灰度',
 
+  // SVG options
+  optSvgSection: 'SVG 选项',
+  optSvgScale: '渲染缩放',
+  optSvgScaleHint: '乘以 SVG 的原始尺寸。若指定了上方的宽/高则以宽/高为准。',
+  optSvgScaleNative: '原始',
+
   // PDF options
   optPdfSection: 'PDF 选项',
   optPdfDpi: '渲染 DPI',

@@ -52,6 +52,7 @@ export const ACCEPTED_INPUT_MIME: string[] = [
   'application/pdf',
   'image/png', 'image/jpeg', 'image/webp', 'image/bmp',
   'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon',
+  'image/svg+xml',
   // Videos
   'video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo',
   'video/x-matroska', 'video/x-ms-wmv', 'video/x-flv', 'video/3gpp', 'video/mpeg',
@@ -102,6 +103,7 @@ export interface ConvertSettings {
   height: number
   maintainAspect: boolean
   grayscale: boolean
+  svgScale: number
   // PDF options (PDF.js)
   pdfDpi: 72 | 96 | 150 | 200 | 300
   pdfPageRange: 'all' | 'first' | 'custom'
@@ -127,6 +129,7 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
   height: 0,
   maintainAspect: true,
   grayscale: false,
+  svgScale: 1,
   pdfDpi: 150,
   pdfPageRange: 'all',
   pdfPageRangeCustom: '',

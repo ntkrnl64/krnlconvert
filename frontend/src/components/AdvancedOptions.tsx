@@ -25,6 +25,7 @@ interface AdvancedOptionsProps {
   settings: ConvertSettings
   onChange: (patch: Partial<ConvertSettings>) => void
   hasPdf: boolean
+  hasSvg: boolean
 }
 
 const useStyles = makeStyles({
@@ -85,7 +86,9 @@ const useStyles = makeStyles({
 
 const DPI_OPTIONS = [72, 96, 150, 200, 300] as const
 
-export function AdvancedOptions({ settings, onChange, hasPdf }: AdvancedOptionsProps) {
+const SVG_SCALE_OPTIONS = [0.5, 1, 1.5, 2, 3, 4, 8] as const
+
+export function AdvancedOptions({ settings, onChange, hasPdf, hasSvg }: AdvancedOptionsProps) {
   const styles = useStyles()
   const { t } = useI18n()
 
@@ -148,6 +151,27 @@ export function AdvancedOptions({ settings, onChange, hasPdf }: AdvancedOptionsP
                       <Option value="2">{t('optPngBest')}</Option>
                     </Dropdown>
                   </Field>
+                )}
+
+                {hasSvg && (
+                  <>
+                    <Divider />
+                    <Text className={styles.sectionLabel}>{t('optSvgSection')}</Text>
+                    <Field label={t('optSvgScale')} hint={t('optSvgScaleHint')}>
+                      <Dropdown
+                        value={settings.svgScale === 1 ? `1× (${t('optSvgScaleNative')})` : `${settings.svgScale}×`}
+                        selectedOptions={[String(settings.svgScale)]}
+                        onOptionSelect={(_, d) =>
+                          onChange({ svgScale: Number(d.optionValue) })
+                        }
+                      >
+                        {SVG_SCALE_OPTIONS.map((s) => {
+                          const label = s === 1 ? `${s}× (${t('optSvgScaleNative')})` : `${s}×`
+                          return <Option key={s} value={String(s)} text={label}>{label}</Option>
+                        })}
+                      </Dropdown>
+                    </Field>
+                  </>
                 )}
 
                 <Divider />

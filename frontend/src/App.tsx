@@ -150,6 +150,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
   const [converting, setConverting] = useState(false)
 
   const hasPdf = useMemo(() => files.some((f) => f.isPdf), [files])
+  const hasSvg = useMemo(() => files.some((f) => f.file.type === 'image/svg+xml' || f.file.name.toLowerCase().endsWith('.svg')), [files])
   const hasMedia = useMemo(() => files.some((f) => f.isVideo || f.isAudio), [files])
 
   // Auto-load FFmpeg when a video/audio file is added
@@ -298,6 +299,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
             settings={settings}
             onChange={patchSettings}
             hasPdf={hasPdf}
+            hasSvg={hasSvg}
           />
 
           {/* File list */}
