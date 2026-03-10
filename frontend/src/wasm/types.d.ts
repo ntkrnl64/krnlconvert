@@ -3,23 +3,23 @@
 // These types mirror src/lib.rs exactly.
 
 export class ConvertOptions {
-  constructor()
+  constructor();
   /** Output quality for lossy formats (1–100). Default: 85. */
-  quality: number
+  quality: number;
   /** Target width in pixels. 0 = keep original. */
-  width: number
+  width: number;
   /** Target height in pixels. 0 = keep original. */
-  height: number
+  height: number;
   /** Whether to maintain the original aspect ratio when resizing. */
-  maintain_aspect: boolean
+  maintain_aspect: boolean;
   /** Convert to grayscale before encoding. */
-  grayscale: boolean
+  grayscale: boolean;
   /** PNG compression level: 0 = fast, 1 = default, 2 = best. */
-  png_compression: number
+  png_compression: number;
   /** Scale multiplier for SVG rasterization (e.g. 2.0 = 2× native size). Default: 1.0. */
-  svg_scale: number
+  svg_scale: number;
   /** Free WASM memory. Call after use. */
-  free(): void
+  free(): void;
 }
 
 /**
@@ -33,7 +33,7 @@ export function convert_image(
   input_data: Uint8Array,
   output_format: string,
   options: ConvertOptions,
-): Uint8Array
+): Uint8Array;
 
 /**
  * Rasterize an SVG and convert it to a raster image format.
@@ -47,13 +47,13 @@ export function convert_svg(
   input_data: Uint8Array,
   output_format: string,
   options: ConvertOptions,
-): Uint8Array
+): Uint8Array;
 
 /**
  * Return basic image metadata as a JSON string.
  * Shape: `{ width: number, height: number, format: string, color: string }`
  */
-export function get_image_info(input_data: Uint8Array): string
+export function get_image_info(input_data: Uint8Array): string;
 
 /** Module initializer (called automatically by the loader). */
-export default function init(): Promise<void>
+export default function init(): Promise<void>;

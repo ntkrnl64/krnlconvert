@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Button,
   Link,
@@ -11,47 +11,50 @@ import {
   tokens,
   useId,
   useToastController,
-} from '@fluentui/react-components'
-import { ArrowDownload20Regular, ArrowSync20Filled } from '@fluentui/react-icons'
-import JSZip from 'jszip'
-import { useI18n } from './i18n'
-import { useWasm } from './hooks/useWasm'
-import { useFFmpeg } from './hooks/useFFmpeg'
-import { useConversion } from './hooks/useConversion'
-import { Header } from './components/Header'
-import { DropZone } from './components/DropZone'
-import { FormatSelector } from './components/FormatSelector'
-import { AdvancedOptions } from './components/AdvancedOptions'
-import { FileList } from './components/FileList'
+} from "@fluentui/react-components";
+import {
+  ArrowDownload20Regular,
+  ArrowSync20Filled,
+} from "@fluentui/react-icons";
+import JSZip from "jszip";
+import { useI18n } from "./i18n";
+import { useWasm } from "./hooks/useWasm";
+import { useFFmpeg } from "./hooks/useFFmpeg";
+import { useConversion } from "./hooks/useConversion";
+import { Header } from "./components/Header";
+import { DropZone } from "./components/DropZone";
+import { FormatSelector } from "./components/FormatSelector";
+import { AdvancedOptions } from "./components/AdvancedOptions";
+import { FileList } from "./components/FileList";
 import {
   DEFAULT_SETTINGS,
   FORMAT_INFO,
   type AppTheme,
   type ConvertSettings,
   type FileItem,
-} from './types'
+} from "./types";
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const useStyles = makeStyles({
   shell: {
-    minHeight: '100vh',
-    display: 'flex',
-    flexDirection: 'column',
+    minHeight: "100vh",
+    display: "flex",
+    flexDirection: "column",
     background: tokens.colorNeutralBackground2,
   },
   main: {
-    flexGrow: '1',
+    flexGrow: "1",
     padding: `${tokens.spacingVerticalXXL} ${tokens.spacingHorizontalXL}`,
-    '@media (max-width: 600px)': {
+    "@media (max-width: 600px)": {
       padding: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalM}`,
     },
   },
   container: {
-    maxWidth: '760px',
-    margin: '0 auto',
-    display: 'flex',
-    flexDirection: 'column',
+    maxWidth: "760px",
+    margin: "0 auto",
+    display: "flex",
+    flexDirection: "column",
     gap: tokens.spacingVerticalL,
   },
   tagline: {
@@ -59,43 +62,43 @@ const useStyles = makeStyles({
     marginBottom: tokens.spacingVerticalXS,
   },
   privacyBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     color: tokens.colorNeutralForeground4,
     fontSize: tokens.fontSizeBase100,
     gap: tokens.spacingHorizontalXS,
   },
   settingsRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
+    display: "flex",
+    alignItems: "flex-start",
     gap: tokens.spacingHorizontalM,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   formatFlex: {
-    flexGrow: '1',
+    flexGrow: "1",
   },
   actionBar: {
-    display: 'flex',
+    display: "flex",
     gap: tokens.spacingHorizontalM,
-    flexWrap: 'wrap',
+    flexWrap: "wrap",
   },
   footer: {
-    textAlign: 'center',
+    textAlign: "center",
     padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalXL}`,
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
     color: tokens.colorNeutralForeground4,
     fontSize: tokens.fontSizeBase100,
   },
   engineStatus: {
-    position: 'fixed',
+    position: "fixed",
     bottom: tokens.spacingVerticalXL,
     right: tokens.spacingHorizontalXL,
     zIndex: 1000,
-    display: 'flex',
-    flexDirection: 'column',
+    display: "flex",
+    flexDirection: "column",
     gap: tokens.spacingVerticalS,
-    '@media (max-width: 600px)': {
+    "@media (max-width: 600px)": {
       bottom: tokens.spacingVerticalL,
       right: tokens.spacingHorizontalM,
       left: tokens.spacingHorizontalM,
@@ -105,118 +108,150 @@ const useStyles = makeStyles({
     boxShadow: tokens.shadow16,
     borderRadius: tokens.borderRadiusMedium,
   },
-})
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function makeId() {
-  return Math.random().toString(36).slice(2)
+  return Math.random().toString(36).slice(2);
 }
 
 function detectInputFormat(file: File): string {
-  if (file.type === 'application/pdf') return 'PDF'
-  const parts = file.name.split('.')
-  return parts.length > 1 ? parts.at(-1)!.toUpperCase() : file.type
+  if (file.type === "application/pdf") return "PDF";
+  const parts = file.name.split(".");
+  return parts.length > 1 ? parts.at(-1)!.toUpperCase() : file.type;
 }
 
 function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 // ── App ───────────────────────────────────────────────────────────────────────
 
 interface AppProps {
-  theme: AppTheme
-  onToggleTheme: () => void
+  theme: AppTheme;
+  onToggleTheme: () => void;
 }
 
 export function App({ theme, onToggleTheme }: AppProps) {
-  const styles = useStyles()
-  const { t } = useI18n()
-  const toasterId = useId('toaster')
-  useToastController(toasterId)
+  const styles = useStyles();
+  const { t } = useI18n();
+  const toasterId = useId("toaster");
+  useToastController(toasterId);
 
-  const { wasm, loading: wasmLoading, error: wasmError } = useWasm()
-  const { ffmpeg, status: ffmpegStatus, error: ffmpegError, load: loadFFmpeg } = useFFmpeg()
-  const { convert } = useConversion()
+  const { wasm, loading: wasmLoading, error: wasmError } = useWasm();
+  const {
+    ffmpeg,
+    status: ffmpegStatus,
+    error: ffmpegError,
+    load: loadFFmpeg,
+  } = useFFmpeg();
+  const { convert } = useConversion();
 
-  const [files, setFiles] = useState<FileItem[]>([])
-  const [settings, setSettings] = useState<ConvertSettings>(DEFAULT_SETTINGS)
-  const [converting, setConverting] = useState(false)
+  const [files, setFiles] = useState<FileItem[]>([]);
+  const [settings, setSettings] = useState<ConvertSettings>(DEFAULT_SETTINGS);
+  const [converting, setConverting] = useState(false);
 
-  const hasPdf = useMemo(() => files.some((f) => f.isPdf), [files])
-  const hasSvg = useMemo(() => files.some((f) => f.file.type === 'image/svg+xml' || f.file.name.toLowerCase().endsWith('.svg')), [files])
-  const hasMedia = useMemo(() => files.some((f) => f.isVideo || f.isAudio), [files])
+  const hasPdf = useMemo(() => files.some((f) => f.isPdf), [files]);
+  const hasSvg = useMemo(
+    () =>
+      files.some(
+        (f) =>
+          f.file.type === "image/svg+xml" ||
+          f.file.name.toLowerCase().endsWith(".svg"),
+      ),
+    [files],
+  );
+  const hasMedia = useMemo(
+    () => files.some((f) => f.isVideo || f.isAudio),
+    [files],
+  );
 
   // Auto-load FFmpeg when a video/audio file is added
   useEffect(() => {
-    if (hasMedia && ffmpegStatus === 'idle') {
-      loadFFmpeg()
+    if (hasMedia && ffmpegStatus === "idle") {
+      loadFFmpeg();
     }
-  }, [hasMedia, ffmpegStatus, loadFFmpeg])
+  }, [hasMedia, ffmpegStatus, loadFFmpeg]);
 
   // ── File management ─────────────────────────────────────────────────────────
 
   const handleFiles = useCallback((newFiles: File[]) => {
     const items: FileItem[] = newFiles.map((f) => {
-      const isVideo = f.type.startsWith('video/')
-      const isAudio = f.type.startsWith('audio/')
-      const isPdf = f.type === 'application/pdf'
+      const isVideo = f.type.startsWith("video/");
+      const isAudio = f.type.startsWith("audio/");
+      const isPdf = f.type === "application/pdf";
       return {
         id: makeId(),
         file: f,
         isPdf,
         isVideo,
         isAudio,
-        category: isPdf ? 'pdf' : isVideo ? 'video' : isAudio ? 'audio' : 'image',
+        category: isPdf
+          ? "pdf"
+          : isVideo
+            ? "video"
+            : isAudio
+              ? "audio"
+              : "image",
         inputFormat: detectInputFormat(f),
-        status: 'pending',
-        previewUrl: f.type.startsWith('image/') ? URL.createObjectURL(f) : undefined,
-      } as FileItem
-    })
-    setFiles((prev) => [...prev, ...items])
-  }, [])
+        status: "pending",
+        previewUrl: f.type.startsWith("image/")
+          ? URL.createObjectURL(f)
+          : undefined,
+      } as FileItem;
+    });
+    setFiles((prev) => [...prev, ...items]);
+  }, []);
 
   const handleRemove = useCallback((id: string) => {
     setFiles((prev) => {
-      const item = prev.find((f) => f.id === id)
-      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl)
-      return prev.filter((f) => f.id !== id)
-    })
-  }, [])
+      const item = prev.find((f) => f.id === id);
+      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      return prev.filter((f) => f.id !== id);
+    });
+  }, []);
 
   const handleClearAll = useCallback(() => {
     setFiles((prev) => {
-      prev.forEach((f) => { if (f.previewUrl) URL.revokeObjectURL(f.previewUrl) })
-      return []
-    })
-  }, [])
+      prev.forEach((f) => {
+        if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+      });
+      return [];
+    });
+  }, []);
 
   const patchFile = useCallback((id: string, patch: Partial<FileItem>) => {
-    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)))
-  }, [])
+    setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)));
+  }, []);
 
   // ── Conversion ──────────────────────────────────────────────────────────────
 
   const handleConvertAll = useCallback(async () => {
-    const pending = files.filter((f) => f.status === 'pending' || f.status === 'error')
-    if (pending.length === 0) return
+    const pending = files.filter(
+      (f) => f.status === "pending" || f.status === "error",
+    );
+    if (pending.length === 0) return;
 
     // Ensure FFmpeg is ready if we have media files
-    let ff = ffmpeg
+    let ff = ffmpeg;
     if (pending.some((f) => f.isVideo || f.isAudio) && !ff) {
-      ff = await loadFFmpeg()
+      ff = await loadFFmpeg();
     }
 
-    setConverting(true)
+    setConverting(true);
 
     for (const item of pending) {
-      patchFile(item.id, { status: 'converting', error: undefined, progress: undefined })
+      patchFile(item.id, {
+        status: "converting",
+        error: undefined,
+        progress: undefined,
+      });
       try {
         const { blobs, names } = await convert(
           item,
@@ -224,52 +259,63 @@ export function App({ theme, onToggleTheme }: AppProps) {
           wasm,
           ff,
           (id, progress) => patchFile(id, { progress }),
-        )
+        );
         patchFile(item.id, {
-          status: 'done',
+          status: "done",
           output: blobs[0],
           outputName: names[0],
           progress: undefined,
-        })
+        });
         // Auto-download extra PDF pages (page 2+)
         for (let i = 1; i < blobs.length; i++) {
-          downloadBlob(blobs[i], names[i])
+          downloadBlob(blobs[i], names[i]);
         }
       } catch (e) {
-        const msg = e instanceof Error ? e.message : t('errorConversion')
-        patchFile(item.id, { status: 'error', error: msg, progress: undefined })
+        const msg = e instanceof Error ? e.message : t("errorConversion");
+        patchFile(item.id, {
+          status: "error",
+          error: msg,
+          progress: undefined,
+        });
       }
     }
 
-    setConverting(false)
-  }, [files, settings, wasm, ffmpeg, loadFFmpeg, convert, patchFile, t])
+    setConverting(false);
+  }, [files, settings, wasm, ffmpeg, loadFFmpeg, convert, patchFile, t]);
 
-  const handleDownload = useCallback((id: string) => {
-    const item = files.find((f) => f.id === id)
-    if (item?.output && item.outputName) {
-      downloadBlob(item.output, item.outputName)
-    }
-  }, [files])
+  const handleDownload = useCallback(
+    (id: string) => {
+      const item = files.find((f) => f.id === id);
+      if (item?.output && item.outputName) {
+        downloadBlob(item.output, item.outputName);
+      }
+    },
+    [files],
+  );
 
   const handleDownloadAll = useCallback(async () => {
-    const done = files.filter((f) => f.status === 'done' && f.output)
-    if (done.length === 0) return
+    const done = files.filter((f) => f.status === "done" && f.output);
+    if (done.length === 0) return;
 
-    const zip = new JSZip()
+    const zip = new JSZip();
     for (const item of done) {
-      const buf = await item.output!.arrayBuffer()
-      zip.file(item.outputName ?? `${item.file.name}.${FORMAT_INFO[settings.format].ext}`, buf)
+      const buf = await item.output!.arrayBuffer();
+      zip.file(
+        item.outputName ??
+          `${item.file.name}.${FORMAT_INFO[settings.format].ext}`,
+        buf,
+      );
     }
 
-    const blob = await zip.generateAsync({ type: 'blob' })
-    downloadBlob(blob, 'krnl-convert-output.zip')
-  }, [files, settings.format])
+    const blob = await zip.generateAsync({ type: "blob" });
+    downloadBlob(blob, "krnl-convert-output.zip");
+  }, [files, settings.format]);
 
   const patchSettings = useCallback((patch: Partial<ConvertSettings>) => {
-    setSettings((s) => ({ ...s, ...patch }))
-  }, [])
+    setSettings((s) => ({ ...s, ...patch }));
+  }, []);
 
-  const doneCount = files.filter((f) => f.status === 'done').length
+  const doneCount = files.filter((f) => f.status === "done").length;
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -279,7 +325,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
       <main className={styles.main}>
         <div className={styles.container}>
-          <Text className={styles.tagline}>{t('tagline')}</Text>
+          <Text className={styles.tagline}>{t("tagline")}</Text>
 
           {/* Drop zone */}
           <DropZone onFiles={handleFiles} />
@@ -316,11 +362,13 @@ export function App({ theme, onToggleTheme }: AppProps) {
             <div className={styles.actionBar}>
               <Button
                 appearance="primary"
-                icon={converting ? <Spinner size="tiny" /> : <ArrowSync20Filled />}
+                icon={
+                  converting ? <Spinner size="tiny" /> : <ArrowSync20Filled />
+                }
                 onClick={handleConvertAll}
                 disabled={converting}
               >
-                {converting ? t('statusConverting') : t('convertAll')}
+                {converting ? t("statusConverting") : t("convertAll")}
               </Button>
 
               {doneCount > 0 && (
@@ -329,7 +377,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
                   icon={<ArrowDownload20Regular />}
                   onClick={handleDownloadAll}
                 >
-                  {t('downloadAll')}
+                  {t("downloadAll")}
                 </Button>
               )}
             </div>
@@ -337,22 +385,37 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
           {/* Privacy note */}
           <div className={styles.privacyBadge}>
-            <Text>{t('privacy')}</Text>
+            <Text>{t("privacy")}</Text>
           </div>
         </div>
       </main>
 
       <footer className={styles.footer}>
-        KRNL Convert — WebAssembly-powered · Licensed under GPL v3 · <Link href="https://github.com/ntkrnl64/krnlconvert" target="_blank" rel="noopener noreferrer">GitHub</Link> · Copyright (c) {new Date().getFullYear()} NtKrnl64 and project contributors
+        KRNL Convert — WebAssembly-powered · Licensed under GPL v3 ·{" "}
+        <Link
+          href="https://github.com/ntkrnl64/krnlconvert"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </Link>{" "}
+        · Copyright (c) {new Date().getFullYear()} NtKrnl64 and project
+        contributors
       </footer>
 
       <div className={styles.engineStatus}>
         {wasmLoading && (
           <MessageBar intent="info" className={styles.statusMessageBar}>
             <MessageBarBody>
-              <div style={{ display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacingHorizontalS,
+                }}
+              >
                 <Spinner size="tiny" />
-                <span>{t('wasmLoading')}</span>
+                <span>{t("wasmLoading")}</span>
               </div>
             </MessageBarBody>
           </MessageBar>
@@ -362,24 +425,34 @@ export function App({ theme, onToggleTheme }: AppProps) {
             <MessageBarBody>{wasmError}</MessageBarBody>
           </MessageBar>
         )}
-        {ffmpegStatus === 'loading' && (
+        {ffmpegStatus === "loading" && (
           <MessageBar intent="info" className={styles.statusMessageBar}>
             <MessageBarBody>
-              <div style={{ display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: tokens.spacingHorizontalS,
+                }}
+              >
                 <Spinner size="tiny" />
-                <span>{t('ffmpegLoading')} — {t('ffmpegLoadingHint')}</span>
+                <span>
+                  {t("ffmpegLoading")} — {t("ffmpegLoadingHint")}
+                </span>
               </div>
             </MessageBarBody>
           </MessageBar>
         )}
         {ffmpegError && (
           <MessageBar intent="error" className={styles.statusMessageBar}>
-            <MessageBarBody>{t('ffmpegError')}: {ffmpegError}</MessageBarBody>
+            <MessageBarBody>
+              {t("ffmpegError")}: {ffmpegError}
+            </MessageBarBody>
           </MessageBar>
         )}
       </div>
 
       <Toaster toasterId={toasterId} position="top-end" />
     </div>
-  )
+  );
 }

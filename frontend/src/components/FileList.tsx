@@ -1,48 +1,43 @@
-import {
-  Button,
-  Text,
-  makeStyles,
-  tokens,
-} from '@fluentui/react-components'
-import { Delete20Regular } from '@fluentui/react-icons'
-import { useI18n } from '../i18n'
-import { type FileItem, type OutputFormat } from '../types'
-import { FileCard } from './FileCard'
+import { Button, Text, makeStyles, tokens } from "@fluentui/react-components";
+import { Delete20Regular } from "@fluentui/react-icons";
+import { useI18n } from "../i18n";
+import { type FileItem, type OutputFormat } from "../types";
+import { FileCard } from "./FileCard";
 
 interface FileListProps {
-  items: FileItem[]
-  outputFormat: OutputFormat
-  onRemove: (id: string) => void
-  onDownload: (id: string) => void
-  onClearAll: () => void
+  items: FileItem[];
+  outputFormat: OutputFormat;
+  onRemove: (id: string) => void;
+  onDownload: (id: string) => void;
+  onClearAll: () => void;
 }
 
 const useStyles = makeStyles({
   root: {
-    display: 'flex',
-    flexDirection: 'column',
+    display: "flex",
+    flexDirection: "column",
     gap: tokens.spacingVerticalS,
   },
   toolbar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   count: {
     color: tokens.colorNeutralForeground2,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   emptyState: {
-    textAlign: 'center',
+    textAlign: "center",
     padding: `${tokens.spacingVerticalXXL} 0`,
     color: tokens.colorNeutralForeground4,
   },
   list: {
-    display: 'flex',
-    flexDirection: 'column',
+    display: "flex",
+    flexDirection: "column",
     gap: tokens.spacingVerticalXS,
   },
-})
+});
 
 export function FileList({
   items,
@@ -51,22 +46,22 @@ export function FileList({
   onDownload,
   onClearAll,
 }: FileListProps) {
-  const styles = useStyles()
-  const { t } = useI18n()
+  const styles = useStyles();
+  const { t } = useI18n();
 
   if (items.length === 0) {
     return (
       <div className={styles.emptyState}>
-        <Text size={300}>{t('noFiles')}</Text>
+        <Text size={300}>{t("noFiles")}</Text>
       </div>
-    )
+    );
   }
 
   return (
     <div className={styles.root}>
       <div className={styles.toolbar}>
         <Text className={styles.count}>
-          {t('filesSelected', { n: items.length })}
+          {t("filesSelected", { n: items.length })}
         </Text>
         <Button
           appearance="subtle"
@@ -74,7 +69,7 @@ export function FileList({
           onClick={onClearAll}
           size="small"
         >
-          {t('clearAll')}
+          {t("clearAll")}
         </Button>
       </div>
 
@@ -90,5 +85,5 @@ export function FileList({
         ))}
       </div>
     </div>
-  )
+  );
 }
