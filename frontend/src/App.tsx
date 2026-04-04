@@ -28,6 +28,7 @@ import { FileList } from "./components/FileList";
 import {
   DEFAULT_SETTINGS,
   FORMAT_INFO,
+  INPUT_FORMAT_INFO,
   type AppTheme,
   type ConvertSettings,
   type FileItem,
@@ -167,7 +168,14 @@ export function App({ theme, onToggleTheme }: AppProps) {
     [files],
   );
   const hasMedia = useMemo(
-    () => files.some((f) => f.isVideo || f.isAudio),
+    () =>
+      files.some(
+        (f) =>
+          f.isVideo ||
+          f.isAudio ||
+          (f.forcedInputFormat !== "auto" &&
+            INPUT_FORMAT_INFO[f.forcedInputFormat].engine === "ffmpeg"),
+      ),
     [files],
   );
 
@@ -201,6 +209,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
               ? "audio"
               : "image",
         inputFormat: detectInputFormat(f),
+        forcedInputFormat: "auto" as const,
         status: "pending",
         previewUrl: f.type.startsWith("image/")
           ? URL.createObjectURL(f)
@@ -239,9 +248,16 @@ export function App({ theme, onToggleTheme }: AppProps) {
     );
     if (pending.length === 0) return;
 
-    // Ensure FFmpeg is ready if we have media files
+    // Ensure FFmpeg is ready if any file needs it
     let ff = ffmpeg;
-    if (pending.some((f) => f.isVideo || f.isAudio) && !ff) {
+    const needsFFmpeg = pending.some(
+      (f) =>
+        f.isVideo ||
+        f.isAudio ||
+        (f.forcedInputFormat !== "auto" &&
+          INPUT_FORMAT_INFO[f.forcedInputFormat].engine === "ffmpeg"),
+    );
+    if (needsFFmpeg && !ff) {
       ff = await loadFFmpeg();
     }
 
@@ -361,6 +377,7 @@ export function App({ theme, onToggleTheme }: AppProps) {
             onRemove={handleRemove}
             onDownload={handleDownload}
             onClearAll={handleClearAll}
+            onPatchFile={patchFile}
           />
 
           {/* Action bar */}

@@ -100,6 +100,11 @@ export default {
   codecFLAC: "FLAC",
   codecOpus: "Opus",
 
+  // Input format override
+  inputFormatLabel: "Treat as:",
+  inputFormatAuto: "Auto-detect",
+  inputFormatOther: "Other",
+
   // File list
   filesSelected: "{n} file(s) selected",
   clearAll: "Clear all",

@@ -187,7 +187,81 @@ export const ALL_AUDIO_FORMATS: AudioFormat[] = [
   "m4a",
 ];
 
-// MIME types accepted by the drop zone
+// ── Input format override ─────────────────────────────────────────────────────
+
+export type InputFormatId =
+  | "png"
+  | "jpeg"
+  | "webp"
+  | "bmp"
+  | "gif"
+  | "ico"
+  | "svg"
+  | "apng"
+  | "pdf"
+  | "mp4"
+  | "webm"
+  | "avi"
+  | "mov"
+  | "mkv"
+  | "mp3"
+  | "wav"
+  | "ogg"
+  | "flac"
+  | "aac"
+  | "m4a";
+
+export type InputFormatOverride = "auto" | InputFormatId;
+
+export type InputEngine = "wasm" | "wasm-svg" | "ffmpeg" | "pdfjs";
+
+export interface InputFormatInfo {
+  label: string;
+  ext: string;
+  engine: InputEngine;
+  category: FormatCategory | "pdf";
+  ffmpegFormat?: string; // -f flag for FFmpeg demuxer
+}
+
+export const INPUT_FORMAT_INFO: Record<InputFormatId, InputFormatInfo> = {
+  // Image (WASM)
+  png: { label: "PNG", ext: "png", engine: "wasm", category: "image" },
+  jpeg: { label: "JPEG", ext: "jpg", engine: "wasm", category: "image" },
+  webp: { label: "WebP", ext: "webp", engine: "wasm", category: "image" },
+  bmp: { label: "BMP", ext: "bmp", engine: "wasm", category: "image" },
+  gif: { label: "GIF", ext: "gif", engine: "wasm", category: "image" },
+  ico: { label: "ICO", ext: "ico", engine: "wasm", category: "image" },
+  svg: { label: "SVG", ext: "svg", engine: "wasm-svg", category: "image" },
+  // Animated (FFmpeg)
+  apng: {
+    label: "APNG",
+    ext: "apng",
+    engine: "ffmpeg",
+    category: "animated",
+    ffmpegFormat: "apng",
+  },
+  // PDF
+  pdf: { label: "PDF", ext: "pdf", engine: "pdfjs", category: "pdf" },
+  // Video (FFmpeg)
+  mp4: { label: "MP4", ext: "mp4", engine: "ffmpeg", category: "video" },
+  webm: { label: "WebM", ext: "webm", engine: "ffmpeg", category: "video" },
+  avi: { label: "AVI", ext: "avi", engine: "ffmpeg", category: "video" },
+  mov: { label: "MOV", ext: "mov", engine: "ffmpeg", category: "video" },
+  mkv: { label: "MKV", ext: "mkv", engine: "ffmpeg", category: "video" },
+  // Audio (FFmpeg)
+  mp3: { label: "MP3", ext: "mp3", engine: "ffmpeg", category: "audio" },
+  wav: { label: "WAV", ext: "wav", engine: "ffmpeg", category: "audio" },
+  ogg: { label: "OGG", ext: "ogg", engine: "ffmpeg", category: "audio" },
+  flac: { label: "FLAC", ext: "flac", engine: "ffmpeg", category: "audio" },
+  aac: { label: "AAC", ext: "aac", engine: "ffmpeg", category: "audio" },
+  m4a: { label: "M4A", ext: "m4a", engine: "ffmpeg", category: "audio" },
+};
+
+export const ALL_INPUT_FORMATS: InputFormatId[] = Object.keys(
+  INPUT_FORMAT_INFO,
+) as InputFormatId[];
+
+// ── MIME types accepted by the drop zone ─────────────────────────────────────
 export const ACCEPTED_INPUT_MIME: string[] = [
   // Images
   "application/pdf",
@@ -231,6 +305,7 @@ export interface FileItem {
   file: File;
   previewUrl?: string; // object URL for image thumbnails
   inputFormat: string;
+  forcedInputFormat: InputFormatOverride;
   isPdf: boolean;
   isVideo: boolean;
   isAudio: boolean;

@@ -7,9 +7,10 @@ import type {
   ConvertSettings,
   FileItem,
   ImageFormat,
+  InputEngine,
   OutputFormat,
 } from "../types";
-import { FORMAT_INFO } from "../types";
+import { FORMAT_INFO, INPUT_FORMAT_INFO } from "../types";
 
 // ── PDF.js lazy loader ────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ async function convertImageFile(
   file: File,
   settings: ConvertSettings,
   wasm: WasmExports,
+  isSvg?: boolean,
 ): Promise<Blob> {
   const buf = await file.arrayBuffer();
   const input = new Uint8Array(buf);
@@ -107,8 +109,6 @@ async function convertImageFile(
   opts.png_compression = settings.pngCompression;
   opts.svg_scale = settings.svgScale;
 
-  const isSvg =
-    file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
   let output: Uint8Array;
   try {
     output = isSvg
@@ -143,11 +143,11 @@ function buildFFmpegArgs(
   isGifOutput: boolean,
   hasCoverArt: boolean,
   coverArtName?: string,
-  isApngInput?: boolean,
+  inputFormat?: string,
 ): string[] {
-  // Force the APNG demuxer so FFmpeg reads all animation frames
-  const args: string[] = isApngInput
-    ? ["-f", "apng", "-i", inputName]
+  // Force a specific demuxer when the input format is overridden
+  const args: string[] = inputFormat
+    ? ["-f", inputFormat, "-i", inputName]
     : ["-i", inputName];
 
   if (hasCoverArt && coverArtName) {
@@ -226,7 +226,7 @@ async function convertMediaFile(
   settings: ConvertSettings,
   ffmpeg: FFmpeg,
   onProgress: (p: number) => void,
-  isApngInput?: boolean,
+  inputFormat?: string,
 ): Promise<Blob> {
   const ext = file.name.split(".").pop() ?? "bin";
   const inputName = `in_${Date.now()}.${ext}`;
@@ -260,7 +260,7 @@ async function convertMediaFile(
         isGifOutput,
         hasCoverArt,
         coverArtName,
-        isApngInput,
+        inputFormat,
       ),
     );
     const data = await ffmpeg.readFile(outputName);
@@ -296,8 +296,39 @@ export function useConversion() {
       const ext = FORMAT_INFO[settings.format].ext;
       const baseName = item.file.name.replace(/\.[^.]+$/, "");
 
-      // ── PDF ────────────────────────────────────────────────────────────────
-      if (item.isPdf) {
+      // Determine which engine to use based on forced input format or auto-detect
+      const forced = item.forcedInputFormat;
+      let engine: InputEngine;
+      let ffmpegInputFormat: string | undefined;
+
+      if (forced !== "auto") {
+        const info = INPUT_FORMAT_INFO[forced];
+        engine = info.engine;
+        ffmpegInputFormat = info.ffmpegFormat;
+      } else {
+        // Auto-detect engine from file metadata
+        if (item.isPdf) {
+          engine = "pdfjs";
+        } else if (item.isVideo || item.isAudio) {
+          engine = "ffmpeg";
+        } else {
+          const isApng =
+            item.file.type === "image/apng" ||
+            item.file.name.toLowerCase().endsWith(".apng");
+          if (isApng) {
+            engine = "ffmpeg";
+            ffmpegInputFormat = "apng";
+          } else {
+            const isSvg =
+              item.file.type === "image/svg+xml" ||
+              item.file.name.toLowerCase().endsWith(".svg");
+            engine = isSvg ? "wasm-svg" : "wasm";
+          }
+        }
+      }
+
+      // ── PDF (PDF.js) ──────────────────────────────────────────────────────
+      if (engine === "pdfjs") {
         const pdfjs = await getPdfJs();
         const arrayBuf = await item.file.arrayBuffer();
         const pdf = await pdfjs.getDocument({ data: arrayBuf }).promise;
@@ -325,11 +356,8 @@ export function useConversion() {
         return { blobs, names };
       }
 
-      // ── Video / Audio / APNG (FFmpeg) ─────────────────────────────────────
-      const isApng =
-        item.file.type === "image/apng" ||
-        item.file.name.toLowerCase().endsWith(".apng");
-      if (item.isVideo || item.isAudio || isApng) {
+      // ── FFmpeg (video / audio / animated) ─────────────────────────────────
+      if (engine === "ffmpeg") {
         if (!ffmpeg) throw new Error("FFmpeg not loaded");
         const outCat = FORMAT_INFO[settings.format].category;
 
@@ -351,12 +379,12 @@ export function useConversion() {
           effectiveSettings,
           ffmpeg,
           (p) => onProgress?.(item.id, p),
-          isApng,
+          ffmpegInputFormat,
         );
         return { blobs: [blob], names: [`${baseName}.${ext}`] };
       }
 
-      // ── Image (WASM) ────────────────────────────────────────────────────────
+      // ── Image / SVG (WASM) ────────────────────────────────────────────────
       const outCat = FORMAT_INFO[settings.format].category;
       if (outCat === "video" || outCat === "audio") {
         throw new Error("Image to video/audio conversion is not supported");
@@ -372,6 +400,7 @@ export function useConversion() {
         item.file,
         settings as ConvertSettings & { format: ImageFormat },
         wasm,
+        engine === "wasm-svg",
       );
       return { blobs: [blob], names: [`${baseName}.${ext}`] };
     },

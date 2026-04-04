@@ -97,6 +97,11 @@ export default {
   codecFLAC: "FLAC",
   codecOpus: "Opus",
 
+  // Input format override
+  inputFormatLabel: "视为：",
+  inputFormatAuto: "自动检测",
+  inputFormatOther: "其他",
+
   // File list
   filesSelected: "已选择 {n} 个文件",
   clearAll: "清除全部",

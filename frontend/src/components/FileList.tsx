@@ -10,6 +10,7 @@ interface FileListProps {
   onRemove: (id: string) => void;
   onDownload: (id: string) => void;
   onClearAll: () => void;
+  onPatchFile: (id: string, patch: Partial<FileItem>) => void;
 }
 
 const useStyles = makeStyles({
@@ -45,6 +46,7 @@ export function FileList({
   onRemove,
   onDownload,
   onClearAll,
+  onPatchFile,
 }: FileListProps) {
   const styles = useStyles();
   const { t } = useI18n();
@@ -81,6 +83,7 @@ export function FileList({
             outputFormat={outputFormat}
             onRemove={onRemove}
             onDownload={onDownload}
+            onPatchFile={onPatchFile}
           />
         ))}
       </div>

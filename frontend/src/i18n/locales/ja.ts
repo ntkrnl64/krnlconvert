@@ -100,6 +100,11 @@ export default {
   codecFLAC: "FLAC",
   codecOpus: "Opus",
 
+  // Input format override
+  inputFormatLabel: "形式指定：",
+  inputFormatAuto: "自動検出",
+  inputFormatOther: "その他",
+
   // File list
   filesSelected: "{n} 個のファイルを選択",
   clearAll: "すべてクリア",
