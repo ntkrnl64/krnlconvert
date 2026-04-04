@@ -3,6 +3,7 @@ import { fetchFile } from "@ffmpeg/util";
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
 import type { WasmExports } from "./useWasm";
 import type {
+  AudioMetadata,
   ConvertSettings,
   FileItem,
   ImageFormat,
@@ -123,14 +124,31 @@ async function convertImageFile(
 
 // ── Video/Audio file → Blob (via FFmpeg) ──────────────────────────────────────
 
+function buildMetadataArgs(metadata: AudioMetadata): string[] {
+  const args: string[] = [];
+  if (metadata.title) args.push("-metadata", `title=${metadata.title}`);
+  if (metadata.artist) args.push("-metadata", `artist=${metadata.artist}`);
+  if (metadata.album) args.push("-metadata", `album=${metadata.album}`);
+  if (metadata.year) args.push("-metadata", `date=${metadata.year}`);
+  if (metadata.track) args.push("-metadata", `track=${metadata.track}`);
+  if (metadata.genre) args.push("-metadata", `genre=${metadata.genre}`);
+  return args;
+}
+
 function buildFFmpegArgs(
   inputName: string,
   outputName: string,
   settings: ConvertSettings,
   isAudioOutput: boolean,
   isGifOutput: boolean,
+  hasCoverArt: boolean,
+  coverArtName?: string,
 ): string[] {
   const args: string[] = ["-i", inputName];
+
+  if (hasCoverArt && coverArtName) {
+    args.push("-i", coverArtName);
+  }
 
   if (isGifOutput) {
     args.push("-vf", "fps=10,scale=500:-1:flags=lanczos"); // Example: 10fps, max width 500px, maintain aspect
@@ -157,7 +175,21 @@ function buildFFmpegArgs(
       args.push("-c:a", settings.audioCodec);
     }
   } else {
-    args.push("-vn");
+    if (hasCoverArt && coverArtName) {
+      // Map audio from input 0, video (cover art) from input 1
+      args.push("-map", "0:a", "-map", "1:v");
+      args.push("-c:v", "mjpeg");
+      args.push(
+        "-metadata:s:v",
+        "title=Album cover",
+        "-metadata:s:v",
+        "comment=Cover (front)",
+      );
+      // disposition tells players this is an attached picture, not a video stream
+      args.push("-disposition:v", "attached_pic");
+    } else {
+      args.push("-vn");
+    }
     if (settings.audioCodec !== "auto") args.push("-c:a", settings.audioCodec);
     if (settings.audioBitrate !== "auto")
       args.push("-b:a", settings.audioBitrate);
@@ -165,6 +197,11 @@ function buildFFmpegArgs(
       args.push("-ar", settings.audioSampleRate);
     if (settings.audioChannels !== "auto")
       args.push("-ac", settings.audioChannels);
+  }
+
+  // Add metadata for audio output
+  if (isAudioOutput) {
+    args.push(...buildMetadataArgs(settings.audioMetadata));
   }
 
   args.push(outputName);
@@ -184,12 +221,22 @@ async function convertMediaFile(
   const isAudioOutput = FORMAT_INFO[settings.format].category === "audio";
   const isGifOutput = settings.format === "gif";
 
+  const coverArt = settings.audioMetadata.coverArt;
+  const hasCoverArt = isAudioOutput && coverArt !== null;
+  const coverArtExt = coverArt?.name.split(".").pop() ?? "jpg";
+  const coverArtName = hasCoverArt
+    ? `cover_${Date.now()}.${coverArtExt}`
+    : undefined;
+
   const progressHandler = ({ progress }: { progress: number }) =>
     onProgress(Math.round(progress * 100));
   ffmpeg.on("progress", progressHandler);
 
   try {
     await ffmpeg.writeFile(inputName, await fetchFile(file));
+    if (hasCoverArt && coverArtName) {
+      await ffmpeg.writeFile(coverArtName, await fetchFile(coverArt));
+    }
     await ffmpeg.exec(
       buildFFmpegArgs(
         inputName,
@@ -197,6 +244,8 @@ async function convertMediaFile(
         settings,
         isAudioOutput,
         isGifOutput,
+        hasCoverArt,
+        coverArtName,
       ),
     );
     const data = await ffmpeg.readFile(outputName);
@@ -209,6 +258,7 @@ async function convertMediaFile(
     ffmpeg.off("progress", progressHandler);
     ffmpeg.deleteFile(inputName).catch(() => {});
     ffmpeg.deleteFile(outputName).catch(() => {});
+    if (coverArtName) ffmpeg.deleteFile(coverArtName).catch(() => {});
   }
 }
 
@@ -269,8 +319,25 @@ export function useConversion() {
             "Image output from video/audio is not supported (except GIF)",
           );
         }
-        const blob = await convertMediaFile(item.file, settings, ffmpeg, (p) =>
-          onProgress?.(item.id, p),
+
+        // Auto-populate title from filename if enabled and title is empty
+        let effectiveSettings = settings;
+        if (
+          settings.autoTitle &&
+          !settings.audioMetadata.title &&
+          outCat === "audio"
+        ) {
+          effectiveSettings = {
+            ...settings,
+            audioMetadata: { ...settings.audioMetadata, title: baseName },
+          };
+        }
+
+        const blob = await convertMediaFile(
+          item.file,
+          effectiveSettings,
+          ffmpeg,
+          (p) => onProgress?.(item.id, p),
         );
         return { blobs: [blob], names: [`${baseName}.${ext}`] };
       }

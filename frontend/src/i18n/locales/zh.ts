@@ -9,7 +9,7 @@ export default {
   dropzoneTitle: "将文件拖放到此处",
   dropzoneSubtitle: "或点击浏览",
   dropzoneFormats:
-    "图片 · PDF · 视频 (MP4, WebM, MOV…) · 音频 (MP3, WAV, FLAC…)",
+    "图片 · PDF · APNG · 视频 (MP4, WebM, MOV…) · 音频 (MP3, WAV, FLAC…)",
   dropzoneActive: "松开以添加文件",
 
   // Format selector
@@ -66,6 +66,23 @@ export default {
   optAudioChannels: "声道",
   optAudioMono: "单声道",
   optAudioStereo: "立体声",
+
+  // Audio metadata
+  optMetadataSection: "元数据",
+  optMetadataAutoTitle: "从文件名自动填充标题",
+  optMetadataTitle: "标题",
+  optMetadataTitlePlaceholder: "歌曲标题",
+  optMetadataArtist: "艺术家",
+  optMetadataArtistPlaceholder: "艺术家名称",
+  optMetadataAlbum: "专辑",
+  optMetadataAlbumPlaceholder: "专辑名称",
+  optMetadataYear: "年份",
+  optMetadataTrack: "曲目编号",
+  optMetadataGenre: "流派",
+  optMetadataGenrePlaceholder: "例如 摇滚、流行、爵士",
+  optMetadataCoverArt: "封面图片",
+  optMetadataCoverArtSelect: "选择图片",
+  optMetadataCoverArtHint: "嵌入一张图片作为专辑封面。支持 JPEG、PNG 和 WebP。",
 
   // Codec labels
   codecAuto: "自动（推荐）",

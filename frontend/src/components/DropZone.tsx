@@ -63,7 +63,11 @@ const useStyles = makeStyles({
 });
 
 function filterFiles(files: FileList | File[]): File[] {
-  return Array.from(files).filter((f) => ACCEPTED_INPUT_MIME.includes(f.type));
+  return Array.from(files).filter(
+    (f) =>
+      ACCEPTED_INPUT_MIME.includes(f.type) ||
+      f.name.toLowerCase().endsWith(".apng"),
+  );
 }
 
 export function DropZone({ onFiles }: DropZoneProps) {

@@ -10,7 +10,7 @@ export default {
   dropzoneTitle: "Drop files here",
   dropzoneSubtitle: "or click to browse",
   dropzoneFormats:
-    "Images · PDF · Video (MP4, WebM, MOV…) · Audio (MP3, WAV, FLAC…)",
+    "Images · PDF · APNG · Video (MP4, WebM, MOV…) · Audio (MP3, WAV, FLAC…)",
   dropzoneActive: "Release to add files",
 
   // Format selector
@@ -68,6 +68,24 @@ export default {
   optAudioChannels: "Channels",
   optAudioMono: "Mono",
   optAudioStereo: "Stereo",
+
+  // Audio metadata
+  optMetadataSection: "Metadata",
+  optMetadataAutoTitle: "Auto-fill title from filename",
+  optMetadataTitle: "Title",
+  optMetadataTitlePlaceholder: "Song title",
+  optMetadataArtist: "Artist",
+  optMetadataArtistPlaceholder: "Artist name",
+  optMetadataAlbum: "Album",
+  optMetadataAlbumPlaceholder: "Album name",
+  optMetadataYear: "Year",
+  optMetadataTrack: "Track number",
+  optMetadataGenre: "Genre",
+  optMetadataGenrePlaceholder: "e.g. Rock, Pop, Jazz",
+  optMetadataCoverArt: "Cover art",
+  optMetadataCoverArtSelect: "Choose image",
+  optMetadataCoverArtHint:
+    "Embeds an image as album art. Supports JPEG, PNG, and WebP.",
 
   // Codec labels
   codecAuto: "Auto (recommended)",

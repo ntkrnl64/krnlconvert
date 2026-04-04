@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import {
   AccordionHeader,
   AccordionItem,
   AccordionPanel,
   Accordion,
+  Button,
   Checkbox,
   Divider,
   Dropdown,
@@ -17,9 +19,17 @@ import {
   makeStyles,
   tokens,
 } from "@fluentui/react-components";
-import { Settings20Regular } from "@fluentui/react-icons";
+import {
+  Settings20Regular,
+  Image20Regular,
+  Dismiss12Regular,
+} from "@fluentui/react-icons";
 import { useI18n } from "../i18n";
-import { FORMAT_INFO, type ConvertSettings } from "../types";
+import {
+  FORMAT_INFO,
+  type AudioMetadata,
+  type ConvertSettings,
+} from "../types";
 
 interface AdvancedOptionsProps {
   settings: ConvertSettings;
@@ -82,6 +92,34 @@ const useStyles = makeStyles({
       gap: tokens.spacingHorizontalS,
     },
   },
+  metadataGrid: {
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+    gap: tokens.spacingVerticalS + " " + tokens.spacingHorizontalM,
+    "@media (max-width: 600px)": {
+      gridTemplateColumns: "1fr",
+    },
+  },
+  coverArtRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: tokens.spacingHorizontalS,
+  },
+  coverArtPreview: {
+    width: "48px",
+    height: "48px",
+    objectFit: "cover",
+    borderRadius: tokens.borderRadiusSmall,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+  },
+  coverArtName: {
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: tokens.colorNeutralForeground2,
+    fontSize: tokens.fontSizeBase200,
+  },
 });
 
 const DPI_OPTIONS = [72, 96, 150, 200, 300] as const;
@@ -96,6 +134,7 @@ export function AdvancedOptions({
 }: AdvancedOptionsProps) {
   const styles = useStyles();
   const { t } = useI18n();
+  const coverArtInputRef = useRef<HTMLInputElement>(null);
 
   const fmtInfo = FORMAT_INFO[settings.format];
   const category = fmtInfo?.category ?? "image";
@@ -103,6 +142,9 @@ export function AdvancedOptions({
   const isImage = category === "image";
   const isVideo = category === "video";
   const isAudio = category === "audio";
+
+  const patchMeta = (patch: Partial<AudioMetadata>) =>
+    onChange({ audioMetadata: { ...settings.audioMetadata, ...patch } });
 
   return (
     <Accordion collapsible defaultOpenItems={[]}>
@@ -480,6 +522,114 @@ export function AdvancedOptions({
                     <Option value="2">{t("optAudioStereo")}</Option>
                   </Dropdown>
                 </Field>
+              </>
+            )}
+
+            {/* ── Audio metadata ───────────────────────────────────── */}
+            {isAudio && (
+              <>
+                <Divider />
+                <Text className={styles.sectionLabel}>
+                  {t("optMetadataSection")}
+                </Text>
+
+                <Checkbox
+                  checked={settings.autoTitle}
+                  onChange={(_, d) =>
+                    onChange({ autoTitle: d.checked === true })
+                  }
+                  label={t("optMetadataAutoTitle")}
+                />
+
+                <div className={styles.metadataGrid}>
+                  <Field label={t("optMetadataTitle")}>
+                    <Input
+                      value={settings.audioMetadata.title}
+                      placeholder={t("optMetadataTitlePlaceholder")}
+                      onChange={(_, d) => patchMeta({ title: d.value })}
+                      disabled={settings.autoTitle}
+                    />
+                  </Field>
+                  <Field label={t("optMetadataArtist")}>
+                    <Input
+                      value={settings.audioMetadata.artist}
+                      placeholder={t("optMetadataArtistPlaceholder")}
+                      onChange={(_, d) => patchMeta({ artist: d.value })}
+                    />
+                  </Field>
+                  <Field label={t("optMetadataAlbum")}>
+                    <Input
+                      value={settings.audioMetadata.album}
+                      placeholder={t("optMetadataAlbumPlaceholder")}
+                      onChange={(_, d) => patchMeta({ album: d.value })}
+                    />
+                  </Field>
+                  <Field label={t("optMetadataYear")}>
+                    <Input
+                      type="number"
+                      value={settings.audioMetadata.year}
+                      placeholder="2024"
+                      onChange={(_, d) => patchMeta({ year: d.value })}
+                    />
+                  </Field>
+                  <Field label={t("optMetadataTrack")}>
+                    <Input
+                      value={settings.audioMetadata.track}
+                      placeholder="1"
+                      onChange={(_, d) => patchMeta({ track: d.value })}
+                    />
+                  </Field>
+                  <Field label={t("optMetadataGenre")}>
+                    <Input
+                      value={settings.audioMetadata.genre}
+                      placeholder={t("optMetadataGenrePlaceholder")}
+                      onChange={(_, d) => patchMeta({ genre: d.value })}
+                    />
+                  </Field>
+                </div>
+
+                {/* Cover art */}
+                <Field label={t("optMetadataCoverArt")}>
+                  <div className={styles.coverArtRow}>
+                    <input
+                      ref={coverArtInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        patchMeta({ coverArt: file });
+                      }}
+                    />
+                    <Button
+                      icon={<Image20Regular />}
+                      onClick={() => coverArtInputRef.current?.click()}
+                      size="small"
+                    >
+                      {t("optMetadataCoverArtSelect")}
+                    </Button>
+                    {settings.audioMetadata.coverArt && (
+                      <>
+                        <Text className={styles.coverArtName}>
+                          {settings.audioMetadata.coverArt.name}
+                        </Text>
+                        <Button
+                          icon={<Dismiss12Regular />}
+                          size="small"
+                          appearance="subtle"
+                          onClick={() => {
+                            patchMeta({ coverArt: null });
+                            if (coverArtInputRef.current)
+                              coverArtInputRef.current.value = "";
+                          }}
+                        />
+                      </>
+                    )}
+                  </div>
+                </Field>
+                <Text className={styles.hint}>
+                  {t("optMetadataCoverArtHint")}
+                </Text>
               </>
             )}
           </div>

@@ -10,7 +10,7 @@ export default {
   dropzoneTitle: "ここにファイルをドロップ",
   dropzoneSubtitle: "またはクリックして参照",
   dropzoneFormats:
-    "画像 · PDF · 動画 (MP4, WebM, MOV…) · 音声 (MP3, WAV, FLAC…)",
+    "画像 · PDF · APNG · 動画 (MP4, WebM, MOV…) · 音声 (MP3, WAV, FLAC…)",
   dropzoneActive: "離してファイルを追加",
 
   // Format selector
@@ -68,6 +68,24 @@ export default {
   optAudioChannels: "チャンネル",
   optAudioMono: "モノラル",
   optAudioStereo: "ステレオ",
+
+  // Audio metadata
+  optMetadataSection: "メタデータ",
+  optMetadataAutoTitle: "ファイル名からタイトルを自動入力",
+  optMetadataTitle: "タイトル",
+  optMetadataTitlePlaceholder: "曲名",
+  optMetadataArtist: "アーティスト",
+  optMetadataArtistPlaceholder: "アーティスト名",
+  optMetadataAlbum: "アルバム",
+  optMetadataAlbumPlaceholder: "アルバム名",
+  optMetadataYear: "年",
+  optMetadataTrack: "トラック番号",
+  optMetadataGenre: "ジャンル",
+  optMetadataGenrePlaceholder: "例：ロック、ポップ、ジャズ",
+  optMetadataCoverArt: "カバーアート",
+  optMetadataCoverArtSelect: "画像を選択",
+  optMetadataCoverArtHint:
+    "アルバムアートとして画像を埋め込みます。JPEG、PNG、WebP に対応。",
 
   // Codec labels
   codecAuto: "自動（推奨）",

@@ -183,7 +183,9 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
   const handleFiles = useCallback((newFiles: File[]) => {
     const items: FileItem[] = newFiles.map((f) => {
-      const isVideo = f.type.startsWith("video/");
+      const isApng =
+        f.type === "image/apng" || f.name.toLowerCase().endsWith(".apng");
+      const isVideo = f.type.startsWith("video/") || isApng;
       const isAudio = f.type.startsWith("audio/");
       const isPdf = f.type === "application/pdf";
       return {

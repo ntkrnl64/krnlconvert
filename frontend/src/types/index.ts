@@ -186,6 +186,8 @@ export const ACCEPTED_INPUT_MIME: string[] = [
   "image/x-icon",
   "image/vnd.microsoft.icon",
   "image/svg+xml",
+  "image/apng",
+  ".apng",
   // Videos
   "video/mp4",
   "video/webm",
@@ -251,6 +253,26 @@ export type VideoFrameRate = "auto" | "24" | "25" | "30" | "60";
 export type AudioSampleRate = "auto" | "22050" | "44100" | "48000";
 export type AudioChannels = "auto" | "1" | "2";
 
+export interface AudioMetadata {
+  title: string;
+  artist: string;
+  album: string;
+  year: string;
+  track: string;
+  genre: string;
+  coverArt: File | null;
+}
+
+export const DEFAULT_METADATA: AudioMetadata = {
+  title: "",
+  artist: "",
+  album: "",
+  year: "",
+  track: "",
+  genre: "",
+  coverArt: null,
+};
+
 export interface ConvertSettings {
   format: OutputFormat;
   // Image options (WASM)
@@ -276,6 +298,9 @@ export interface ConvertSettings {
   audioBitrate: AudioBitrate;
   audioSampleRate: AudioSampleRate;
   audioChannels: AudioChannels;
+  // Audio metadata
+  audioMetadata: AudioMetadata;
+  autoTitle: boolean;
 }
 
 export const DEFAULT_SETTINGS: ConvertSettings = {
@@ -299,6 +324,8 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
   audioBitrate: "auto",
   audioSampleRate: "auto",
   audioChannels: "auto",
+  audioMetadata: { ...DEFAULT_METADATA },
+  autoTitle: true,
 };
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
