@@ -55,5 +55,16 @@ export function convert_svg(
  */
 export function get_image_info(input_data: Uint8Array): string;
 
+/**
+ * Create a ZIP archive from multiple files.
+ * @param names  Array of file name strings.
+ * @param data_arrays  Array of Uint8Array file contents.
+ * @returns  ZIP archive bytes.
+ */
+export function create_zip(
+  names: string[],
+  data_arrays: Uint8Array[],
+): Uint8Array;
+
 /** Module initializer (called automatically by the loader). */
 export default function init(): Promise<void>;

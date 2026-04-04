@@ -15,6 +15,7 @@ export interface WasmExports {
     opts: ConvertOptions,
   ): Uint8Array;
   get_image_info(data: Uint8Array): string;
+  create_zip(names: string[], data_arrays: Uint8Array[]): Uint8Array;
   ConvertOptions: new () => ConvertOptions;
 }
 

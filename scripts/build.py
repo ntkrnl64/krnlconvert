@@ -132,24 +132,19 @@ def ensure_wasm_pack() -> None:
     ok("wasm-pack installed")
 
 
-def ensure_node() -> None:
-    if which("node"):
-        ok(f"node    {version_of('node')}")
+def ensure_bun() -> None:
+    if which("bun"):
+        ok(f"bun     {version_of('bun')}")
         return
-    fail("Node.js not found. Install from https://nodejs.org and re-run.")
-    sys.exit(1)
-
-
-def ensure_pnpm() -> None:
-    if which("pnpm"):
-        ok(f"pnpm    {version_of('pnpm')}")
-        return
-    warn("pnpm not found — installing via npm…")
-    run("npm", "install", "-g", "pnpm")
-    if not which("pnpm"):
-        fail("pnpm still not found. Try: npm i -g pnpm")
+    warn("bun not found — installing…")
+    if ON_WINDOWS:
+        run("powershell", "-c", "irm bun.sh/install.ps1 | iex")
+    else:
+        run("bash", "-c", "curl -fsSL https://bun.sh/install | bash")
+    if not which("bun"):
+        fail("bun still not found. Install from https://bun.sh and re-run.")
         sys.exit(1)
-    ok("pnpm installed")
+    ok("bun installed")
 
 
 def check_prerequisites() -> None:
@@ -157,8 +152,7 @@ def check_prerequisites() -> None:
     cargo_bin = Path.home() / ".cargo" / "bin"
     ensure_cargo(cargo_bin)
     ensure_wasm_pack()
-    ensure_node()
-    ensure_pnpm()
+    ensure_bun()
 
 # ── Build steps ───────────────────────────────────────────────────────────────
 
@@ -175,26 +169,26 @@ def build_wasm() -> None:
 
 def install_deps() -> None:
     step("Installing JS dependencies")
-    run("pnpm", "install", "--no-frozen-lockfile", cwd=FRONT_DIR)
+    run("bun", "install", cwd=FRONT_DIR)
     ok("Dependencies installed")
 
 
 def build_frontend() -> None:
     step("Building frontend (production)")
-    run("pnpm", "build", cwd=FRONT_DIR)
+    run("bun", "run", "build", cwd=FRONT_DIR)
     dist = FRONT_DIR / "dist"
     ok(f"Done!  Output: {dist}")
-    print(f"\n  {grey('To preview:  cd frontend && pnpm preview')}")
+    print(f"\n  {grey('To preview:  cd frontend && bun run preview')}")
     print(f"  {grey('To develop:  python scripts/build.py --dev')}")
 
 
 def start_dev() -> None:
     step("Starting Vite dev server  (Ctrl+C to stop)")
-    require("pnpm")
+    require("bun")
     # subprocess.run keeps the process alive and forwards Ctrl+C correctly
     # on both Windows and Unix.
     subprocess.run(
-        ["pnpm", "dev"],
+        ["bun", "run", "dev"],
         cwd=FRONT_DIR,
         check=False,  # user may Ctrl+C; non-zero exit is fine
     )

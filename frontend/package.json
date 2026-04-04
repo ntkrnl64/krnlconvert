@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:wasm": "cd ../wasm && wasm-pack build --target web --out-dir ../frontend/src/wasm/pkg",
-    "build:all": "pnpm build:wasm && pnpm build",
+    "build:all": "bun run build:wasm && bun run build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -16,7 +16,6 @@
     "@fluentui/react-icons": "^2.0.323",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
-    "jszip": "^3.10.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"

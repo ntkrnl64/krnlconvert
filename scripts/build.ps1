@@ -115,27 +115,18 @@ if (-not $SkipChecks) {
         Write-Ok "wasm-pack installed"
     }
 
-    # ── Node.js ───────────────────────────────────────────────────────────────
-    if (Test-Command 'node') {
-        $nodeVersion = (node --version 2>&1)
-        Write-Ok "node    $nodeVersion"
+    # ── bun ───────────────────────────────────────────────────────────────────
+    if (Test-Command 'bun') {
+        $bunVersion = (bun --version 2>&1)
+        Write-Ok "bun     $bunVersion"
     } else {
-        Write-Fail "Node.js not found. Install it from https://nodejs.org and re-run."
-        exit 1
-    }
-
-    # ── pnpm ─────────────────────────────────────────────────────────────────
-    if (Test-Command 'pnpm') {
-        $pnpmVersion = (pnpm --version 2>&1)
-        Write-Ok "pnpm    $pnpmVersion"
-    } else {
-        Write-Warn "pnpm not found. Installing via npm..."
-        Invoke-Step "npm install -g pnpm" { npm install -g pnpm }
-        if (-not (Test-Command 'pnpm')) {
-            Write-Fail "pnpm still not found. Try: npm i -g pnpm"
+        Write-Warn "bun not found. Installing..."
+        Invoke-Step "install bun" { powershell -c "irm bun.sh/install.ps1 | iex" }
+        if (-not (Test-Command 'bun')) {
+            Write-Fail "bun still not found. Install from https://bun.sh and re-run."
             exit 1
         }
-        Write-Ok "pnpm installed"
+        Write-Ok "bun installed"
     }
 }
 
@@ -157,8 +148,8 @@ Write-Ok "WASM core built → $wasmOutDir"
 Write-Step "Installing JS dependencies"
 Push-Location $frontDir
 try {
-    Invoke-Step "pnpm install" {
-        pnpm install --no-frozen-lockfile
+    Invoke-Step "bun install" {
+        bun install
     }
 } finally {
     Pop-Location
@@ -171,14 +162,14 @@ Push-Location $frontDir
 try {
     if ($Dev) {
         Write-Step "Starting Vite dev server  (Ctrl+C to stop)"
-        pnpm dev
+        bun run dev
     } else {
         Write-Step "Building frontend (production)"
-        Invoke-Step "pnpm build" { pnpm build }
+        Invoke-Step "bun run build" { bun run build }
         $distDir = Join-Path $frontDir 'dist'
         Write-Ok "Done!  Output: $distDir"
         Write-Host ""
-        Write-Host "  To preview: cd frontend && pnpm preview" -ForegroundColor DarkGray
+        Write-Host "  To preview: cd frontend && bun run preview" -ForegroundColor DarkGray
         Write-Host "  To develop: .\scripts\build.ps1 --dev" -ForegroundColor DarkGray
     }
 } finally {

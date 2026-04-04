@@ -16,7 +16,6 @@ import {
   ArrowDownload20Regular,
   ArrowSync20Filled,
 } from "@fluentui/react-icons";
-import JSZip from "jszip";
 import { useI18n } from "./i18n";
 import { useWasm } from "./hooks/useWasm";
 import { useFFmpeg } from "./hooks/useFFmpeg";
@@ -297,21 +296,26 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
   const handleDownloadAll = useCallback(async () => {
     const done = files.filter((f) => f.status === "done" && f.output);
-    if (done.length === 0) return;
+    if (done.length === 0 || !wasm) return;
 
-    const zip = new JSZip();
+    const names: string[] = [];
+    const dataArrays: Uint8Array[] = [];
+
     for (const item of done) {
-      const buf = await item.output!.arrayBuffer();
-      zip.file(
+      names.push(
         item.outputName ??
           `${item.file.name}.${FORMAT_INFO[settings.format].ext}`,
-        buf,
       );
+      const buf = await item.output!.arrayBuffer();
+      dataArrays.push(new Uint8Array(buf));
     }
 
-    const blob = await zip.generateAsync({ type: "blob" });
+    const zipBytes = wasm.create_zip(names, dataArrays);
+    const blob = new Blob([zipBytes.slice().buffer], {
+      type: "application/zip",
+    });
     downloadBlob(blob, "krnl-convert-output.zip");
-  }, [files, settings.format]);
+  }, [files, settings.format, wasm]);
 
   const patchSettings = useCallback((patch: Partial<ConvertSettings>) => {
     setSettings((s) => ({ ...s, ...patch }));

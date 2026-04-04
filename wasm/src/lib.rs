@@ -106,8 +106,8 @@ pub fn convert_svg(
     use resvg::{tiny_skia, usvg};
 
     let opt = usvg::Options::default();
-    let tree = usvg::Tree::from_data(input_data, &opt)
-        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let tree =
+        usvg::Tree::from_data(input_data, &opt).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
     let svg_size = tree.size().to_int_size();
     let (target_w, target_h) = if options.width != 0 || options.height != 0 {
@@ -121,7 +121,11 @@ pub fn convert_svg(
         )
     } else {
         // No explicit dimensions: apply scale multiplier to native SVG size
-        let scale = if options.svg_scale > 0.0 { options.svg_scale } else { 1.0 };
+        let scale = if options.svg_scale > 0.0 {
+            options.svg_scale
+        } else {
+            1.0
+        };
         (
             ((svg_size.width() as f32 * scale).round() as u32).max(1),
             ((svg_size.height() as f32 * scale).round() as u32).max(1),
@@ -175,9 +179,56 @@ pub fn get_image_info(input_data: &[u8]) -> Result<String, JsValue> {
     ))
 }
 
+/// Create a ZIP archive from multiple files.
+///
+/// `names` is a JS array of file-name strings, `data_arrays` is a JS array
+/// of `Uint8Array` blobs – one per file.  Returns the ZIP bytes.
+#[wasm_bindgen]
+pub fn create_zip(names: &js_sys::Array, data_arrays: &js_sys::Array) -> Result<Vec<u8>, JsValue> {
+    use std::io::Write;
+    use zip::write::{SimpleFileOptions, ZipWriter};
+
+    let len = names.length();
+    if len != data_arrays.length() {
+        return Err(JsValue::from_str(
+            "names and data arrays must have the same length",
+        ));
+    }
+
+    let buf: Vec<u8> = Vec::new();
+    let mut writer = ZipWriter::new(Cursor::new(buf));
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+    for i in 0..len {
+        let name = names
+            .get(i)
+            .as_string()
+            .ok_or_else(|| JsValue::from_str("file name must be a string"))?;
+        let data = js_sys::Uint8Array::new(&data_arrays.get(i));
+        let bytes = data.to_vec();
+
+        writer
+            .start_file(&name, options)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+        writer
+            .write_all(&bytes)
+            .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    }
+
+    let cursor = writer
+        .finish()
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+
+    Ok(cursor.into_inner())
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-fn encode_image(img: DynamicImage, output_format: &str, options: &ConvertOptions) -> Result<Vec<u8>, JsValue> {
+fn encode_image(
+    img: DynamicImage,
+    output_format: &str,
+    options: &ConvertOptions,
+) -> Result<Vec<u8>, JsValue> {
     let mut buf: Vec<u8> = Vec::new();
     let mut cursor = Cursor::new(&mut buf);
 

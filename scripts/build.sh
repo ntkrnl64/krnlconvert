@@ -95,21 +95,15 @@ if [[ "$SKIP_CHECKS" == false ]]; then
     ok "wasm-pack installed"
   fi
 
-  # ── Node.js ────────────────────────────────────────────────────────────────
-  if has_cmd node; then
-    ok "node    $(node --version)"
+  # ── bun ────────────────────────────────────────────────────────────────────
+  if has_cmd bun; then
+    ok "bun     $(bun --version)"
   else
-    fail "Node.js not found. Install it from https://nodejs.org and re-run."
-  fi
-
-  # ── pnpm ───────────────────────────────────────────────────────────────────
-  if has_cmd pnpm; then
-    ok "pnpm    $(pnpm --version)"
-  else
-    warn "pnpm not found. Installing via npm..."
-    run_step "npm install -g pnpm" npm install -g pnpm
-    has_cmd pnpm || fail "pnpm still not found. Try: npm i -g pnpm"
-    ok "pnpm installed"
+    warn "bun not found. Installing..."
+    curl -fsSL https://bun.sh/install | bash
+    export PATH="$HOME/.bun/bin:$PATH"
+    has_cmd bun || fail "bun still not found. Install from https://bun.sh and re-run."
+    ok "bun installed"
   fi
 fi
 
@@ -128,7 +122,7 @@ ok "WASM core built → $WASM_OUT_DIR"
 step "Installing JS dependencies"
 (
   cd "$FRONT_DIR"
-  run_step "pnpm install" pnpm install --no-frozen-lockfile
+  run_step "bun install" bun install
 )
 ok "Dependencies installed"
 
@@ -138,13 +132,13 @@ cd "$FRONT_DIR"
 
 if [[ "$DEV" == true ]]; then
   step "Starting Vite dev server (Ctrl+C to stop)"
-  pnpm dev
+  bun run dev
 else
   step "Building frontend (production)"
-  run_step "pnpm build" pnpm build
+  run_step "bun run build" bun run build
   DIST_DIR="$FRONT_DIR/dist"
   ok "Done!  Output: $DIST_DIR"
   echo
-  echo "  To preview: cd frontend && pnpm preview"
+  echo "  To preview: cd frontend && bun run preview"
   echo "  To develop: ./scripts/build.sh --dev"
 fi
