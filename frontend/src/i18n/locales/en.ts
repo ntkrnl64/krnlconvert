@@ -16,6 +16,7 @@ export default {
   // Format selector
   convertTo: "Convert to",
   categoryImage: "Image",
+  categoryAnimated: "Animated",
   categoryVideo: "Video",
   categoryAudio: "Audio",
 

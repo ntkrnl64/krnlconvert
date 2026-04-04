@@ -8,6 +8,7 @@ import {
 } from "@fluentui/react-components";
 import { useI18n } from "../i18n";
 import {
+  ALL_ANIMATED_FORMATS,
   ALL_AUDIO_FORMATS,
   ALL_IMAGE_FORMATS,
   ALL_VIDEO_FORMATS,
@@ -47,6 +48,13 @@ export function FormatSelector({ value, onChange }: FormatSelectorProps) {
         >
           <OptionGroup label={t("categoryImage")}>
             {ALL_IMAGE_FORMATS.map((fmt) => (
+              <Option key={fmt} value={fmt}>
+                {FORMAT_INFO[fmt].label}
+              </Option>
+            ))}
+          </OptionGroup>
+          <OptionGroup label={t("categoryAnimated")}>
+            {ALL_ANIMATED_FORMATS.map((fmt) => (
               <Option key={fmt} value={fmt}>
                 {FORMAT_INFO[fmt].label}
               </Option>

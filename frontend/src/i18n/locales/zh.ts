@@ -15,6 +15,7 @@ export default {
   // Format selector
   convertTo: "转换为",
   categoryImage: "图片",
+  categoryAnimated: "动图",
   categoryVideo: "视频",
   categoryAudio: "音频",
 

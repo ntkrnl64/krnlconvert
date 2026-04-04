@@ -1,6 +1,6 @@
 // ── Format categories ─────────────────────────────────────────────────────────
 
-export type FormatCategory = "image" | "video" | "audio";
+export type FormatCategory = "image" | "animated" | "video" | "audio";
 
 export interface FormatInfo {
   id: string;
@@ -14,10 +14,15 @@ export interface FormatInfo {
 
 // ── Format registries ─────────────────────────────────────────────────────────
 
-export type ImageFormat = "png" | "jpeg" | "webp" | "bmp" | "gif" | "ico";
+export type ImageFormat = "png" | "jpeg" | "webp" | "bmp" | "ico";
+export type AnimatedFormat = "gif" | "apng_out";
 export type VideoFormat = "mp4" | "webm" | "avi" | "mov" | "mkv";
 export type AudioFormat = "mp3" | "wav" | "ogg" | "flac" | "aac" | "m4a";
-export type OutputFormat = ImageFormat | VideoFormat | AudioFormat;
+export type OutputFormat =
+  | ImageFormat
+  | AnimatedFormat
+  | VideoFormat
+  | AudioFormat;
 
 export const FORMAT_INFO: Record<OutputFormat, FormatInfo> = {
   // Image
@@ -55,19 +60,27 @@ export const FORMAT_INFO: Record<OutputFormat, FormatInfo> = {
     ext: "bmp",
     category: "image",
   },
-  gif: {
-    id: "gif",
-    label: "GIF",
-    mime: "image/gif",
-    ext: "gif",
-    category: "image",
-  },
   ico: {
     id: "ico",
     label: "ICO",
     mime: "image/x-icon",
     ext: "ico",
     category: "image",
+  },
+  // Animated
+  gif: {
+    id: "gif",
+    label: "GIF",
+    mime: "image/gif",
+    ext: "gif",
+    category: "animated",
+  },
+  apng_out: {
+    id: "apng_out",
+    label: "APNG",
+    mime: "image/apng",
+    ext: "apng",
+    category: "animated",
   },
   // Video
   mp4: {
@@ -155,9 +168,9 @@ export const ALL_IMAGE_FORMATS: ImageFormat[] = [
   "jpeg",
   "webp",
   "bmp",
-  "gif",
   "ico",
 ];
+export const ALL_ANIMATED_FORMATS: AnimatedFormat[] = ["gif", "apng_out"];
 export const ALL_VIDEO_FORMATS: VideoFormat[] = [
   "mp4",
   "webm",

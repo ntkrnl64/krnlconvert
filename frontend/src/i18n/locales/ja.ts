@@ -16,6 +16,7 @@ export default {
   // Format selector
   convertTo: "変換先",
   categoryImage: "画像",
+  categoryAnimated: "アニメーション",
   categoryVideo: "動画",
   categoryAudio: "音声",
 

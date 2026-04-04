@@ -143,17 +143,30 @@ function buildFFmpegArgs(
   isGifOutput: boolean,
   hasCoverArt: boolean,
   coverArtName?: string,
+  isApngInput?: boolean,
 ): string[] {
-  const args: string[] = ["-i", inputName];
+  // Force the APNG demuxer so FFmpeg reads all animation frames
+  const args: string[] = isApngInput
+    ? ["-f", "apng", "-i", inputName]
+    : ["-i", inputName];
 
   if (hasCoverArt && coverArtName) {
     args.push("-i", coverArtName);
   }
 
-  if (isGifOutput) {
-    args.push("-vf", "fps=10,scale=500:-1:flags=lanczos"); // Example: 10fps, max width 500px, maintain aspect
-    args.push("-loop", "0"); // Infinite loop
+  const isApngOutput = settings.format === "apng_out";
+  const isImageOutput = FORMAT_INFO[settings.format].category === "image";
+  if (isImageOutput) {
+    // Extract first frame as a static image
+    args.push("-frames:v", "1");
+    args.push("-update", "1");
+  } else if (isGifOutput) {
+    args.push("-vf", "fps=10,scale=500:-1:flags=lanczos");
+    args.push("-loop", "0");
     args.push("-f", "gif");
+  } else if (isApngOutput) {
+    args.push("-plays", "0"); // Infinite loop
+    args.push("-f", "apng");
   } else if (!isAudioOutput) {
     if (settings.videoCodec !== "auto") args.push("-c:v", settings.videoCodec);
     if (settings.videoBitrate !== "auto")
@@ -213,6 +226,7 @@ async function convertMediaFile(
   settings: ConvertSettings,
   ffmpeg: FFmpeg,
   onProgress: (p: number) => void,
+  isApngInput?: boolean,
 ): Promise<Blob> {
   const ext = file.name.split(".").pop() ?? "bin";
   const inputName = `in_${Date.now()}.${ext}`;
@@ -246,6 +260,7 @@ async function convertMediaFile(
         isGifOutput,
         hasCoverArt,
         coverArtName,
+        isApngInput,
       ),
     );
     const data = await ffmpeg.readFile(outputName);
@@ -310,15 +325,13 @@ export function useConversion() {
         return { blobs, names };
       }
 
-      // ── Video / Audio (FFmpeg) ──────────────────────────────────────────────
-      if (item.isVideo || item.isAudio) {
+      // ── Video / Audio / APNG (FFmpeg) ─────────────────────────────────────
+      const isApng =
+        item.file.type === "image/apng" ||
+        item.file.name.toLowerCase().endsWith(".apng");
+      if (item.isVideo || item.isAudio || isApng) {
         if (!ffmpeg) throw new Error("FFmpeg not loaded");
         const outCat = FORMAT_INFO[settings.format].category;
-        if (outCat === "image" && settings.format !== "gif") {
-          throw new Error(
-            "Image output from video/audio is not supported (except GIF)",
-          );
-        }
 
         // Auto-populate title from filename if enabled and title is empty
         let effectiveSettings = settings;
@@ -338,6 +351,7 @@ export function useConversion() {
           effectiveSettings,
           ffmpeg,
           (p) => onProgress?.(item.id, p),
+          isApng,
         );
         return { blobs: [blob], names: [`${baseName}.${ext}`] };
       }
@@ -347,8 +361,13 @@ export function useConversion() {
       if (outCat === "video" || outCat === "audio") {
         throw new Error("Image to video/audio conversion is not supported");
       }
+      if (outCat === "animated") {
+        throw new Error("Animated output from static images is not supported");
+      }
       if (!wasm)
-        throw new Error("WASM module not loaded. Run `pnpm build:wasm` first.");
+        throw new Error(
+          "WASM module not loaded. Run `bun run build:wasm` first.",
+        );
       const blob = await convertImageFile(
         item.file,
         settings as ConvertSettings & { format: ImageFormat },
