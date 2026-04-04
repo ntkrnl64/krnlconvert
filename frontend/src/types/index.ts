@@ -321,6 +321,14 @@ export interface FileItem {
 
 // ── Conversion settings ───────────────────────────────────────────────────────
 
+export type GifDither =
+  | "auto"
+  | "bayer"
+  | "floyd_steinberg"
+  | "sierra2_4a"
+  | "none";
+export type GifMaxColors = 256 | 128 | 64 | 32 | 16;
+
 export type VideoCodec =
   | "auto"
   | "libx264"
@@ -377,6 +385,9 @@ export interface ConvertSettings {
   pdfDpi: 72 | 96 | 150 | 200 | 300;
   pdfPageRange: "all" | "first" | "custom";
   pdfPageRangeCustom: string;
+  // Animated options (FFmpeg)
+  gifMaxColors: GifMaxColors;
+  gifDither: GifDither;
   // Video options (FFmpeg)
   videoCodec: VideoCodec;
   videoBitrate: VideoBitrate;
@@ -406,6 +417,8 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
   pdfDpi: 150,
   pdfPageRange: "all",
   pdfPageRangeCustom: "",
+  gifMaxColors: 256,
+  gifDither: "auto",
   videoCodec: "auto",
   videoBitrate: "auto",
   videoResolution: "keep",

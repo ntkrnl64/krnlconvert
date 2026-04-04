@@ -160,13 +160,62 @@ function buildFFmpegArgs(
     // Extract first frame as a static image
     args.push("-frames:v", "1");
     args.push("-update", "1");
-  } else if (isGifOutput) {
-    args.push("-vf", "fps=10,scale=500:-1:flags=lanczos");
-    args.push("-loop", "0");
-    args.push("-f", "gif");
-  } else if (isApngOutput) {
-    args.push("-plays", "0"); // Infinite loop
-    args.push("-f", "apng");
+  } else if (isGifOutput || isApngOutput) {
+    // Build filter chain for animated output
+    const filters: string[] = [];
+    if (settings.videoFrameRate !== "auto") {
+      filters.push(`fps=${settings.videoFrameRate}`);
+    }
+    // Custom W×H resize takes precedence over resolution preset
+    if (settings.width > 0 || settings.height > 0) {
+      const w = settings.width > 0 ? settings.width : -1;
+      const h = settings.height > 0 ? settings.height : -1;
+      if (settings.maintainAspect) {
+        // Ensure at least one dimension is -1 for aspect ratio
+        const scaleW = settings.width > 0 ? settings.width : -1;
+        const scaleH = settings.height > 0 ? settings.height : -1;
+        filters.push(`scale=${scaleW}:${scaleH}:flags=lanczos`);
+      } else {
+        filters.push(`scale=${w}:${h}:flags=lanczos`);
+      }
+    } else if (settings.videoResolution !== "keep") {
+      const resMap: Record<string, string> = {
+        "360p": "640:-1",
+        "480p": "854:-1",
+        "720p": "1280:-1",
+        "1080p": "1920:-1",
+      };
+      filters.push(`scale=${resMap[settings.videoResolution]}:flags=lanczos`);
+    }
+    if (settings.grayscale) {
+      filters.push("format=gray");
+    }
+    if (isGifOutput) {
+      // GIF palette generation with max colors and dithering
+      const maxColors = settings.gifMaxColors;
+      const dither =
+        settings.gifDither === "auto"
+          ? ""
+          : settings.gifDither === "none"
+            ? ":dither=none"
+            : `:dither=${settings.gifDither}`;
+      // Two-pass palette approach via split/palettegen/paletteuse
+      const baseFilters = filters.join(",");
+      const prefix = baseFilters ? `${baseFilters},` : "";
+      args.push(
+        "-lavfi",
+        `${prefix}split[s0][s1];[s0]palettegen=max_colors=${maxColors}[p];[s1][p]paletteuse${dither}`,
+      );
+      // -lavfi replaces -vf, so don't push -vf
+      args.push("-loop", "0");
+      args.push("-f", "gif");
+    } else {
+      if (filters.length > 0) {
+        args.push("-vf", filters.join(","));
+      }
+      args.push("-plays", "0");
+      args.push("-f", "apng");
+    }
   } else if (!isAudioOutput) {
     if (settings.videoCodec !== "auto") args.push("-c:v", settings.videoCodec);
     if (settings.videoBitrate !== "auto")

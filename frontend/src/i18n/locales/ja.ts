@@ -52,6 +52,16 @@ export default {
   optPdfRangeCustom: "カスタム（例：1-3,5）",
   optPdfRangeCustomPlaceholder: "1-3,5,7",
 
+  // Animated options
+  optAnimatedSection: "アニメーションオプション",
+  optGifSection: "GIF オプション",
+  optGifMaxColors: "最大色数",
+  optGifDither: "ディザリング",
+  ditherBayer: "Bayer（規則的）",
+  ditherFloydSteinberg: "Floyd-Steinberg",
+  ditherSierra: "Sierra",
+  ditherNone: "なし",
+
   // Video options
   optVideoSection: "動画オプション",
   optVideoCodec: "動画コーデック",

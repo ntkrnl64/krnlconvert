@@ -52,6 +52,16 @@ export default {
   optPdfRangeCustom: "Custom (e.g. 1-3,5)",
   optPdfRangeCustomPlaceholder: "1-3,5,7",
 
+  // Animated options
+  optAnimatedSection: "Animated options",
+  optGifSection: "GIF options",
+  optGifMaxColors: "Max colors",
+  optGifDither: "Dithering",
+  ditherBayer: "Bayer (ordered)",
+  ditherFloydSteinberg: "Floyd-Steinberg",
+  ditherSierra: "Sierra",
+  ditherNone: "None",
+
   // Video options
   optVideoSection: "Video options",
   optVideoCodec: "Video codec",

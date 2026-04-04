@@ -140,6 +140,7 @@ export function AdvancedOptions({
   const category = fmtInfo?.category ?? "image";
   const supportsQuality = fmtInfo?.supportsQuality ?? false;
   const isImage = category === "image";
+  const isAnimated = category === "animated";
   const isVideo = category === "video";
   const isAudio = category === "audio";
 
@@ -284,8 +285,150 @@ export function AdvancedOptions({
               </>
             )}
 
-            {/* ── PDF section ───────────────────────────────────────────── */}
-            {hasPdf && isImage && (
+            {/* ── Animated options (GIF / APNG) ────────────────────────── */}
+            {isAnimated && (
+              <>
+                <Text className={styles.sectionLabel}>
+                  {t("optAnimatedSection")}
+                </Text>
+
+                <Field label={t("optVideoResolution")}>
+                  <Dropdown
+                    value={settings.videoResolution}
+                    selectedOptions={[settings.videoResolution]}
+                    onOptionSelect={(_, d) =>
+                      onChange({
+                        videoResolution:
+                          d.optionValue as ConvertSettings["videoResolution"],
+                      })
+                    }
+                  >
+                    <Option value="keep">{t("optVideoResKeep")}</Option>
+                    {(["360p", "480p", "720p", "1080p"] as const).map((r) => (
+                      <Option key={r} value={r}>
+                        {r}
+                      </Option>
+                    ))}
+                  </Dropdown>
+                </Field>
+
+                <Label weight="semibold">{t("optResize")}</Label>
+                <div className={styles.dimInputs}>
+                  <Input
+                    className={styles.input}
+                    type="number"
+                    min={0}
+                    placeholder={t("optWidth")}
+                    value={settings.width === 0 ? "" : String(settings.width)}
+                    onChange={(_, d) =>
+                      onChange({ width: Number(d.value) || 0 })
+                    }
+                    contentBefore={<Text size={200}>W</Text>}
+                  />
+                  <Text>×</Text>
+                  <Input
+                    className={styles.input}
+                    type="number"
+                    min={0}
+                    placeholder={t("optHeight")}
+                    value={settings.height === 0 ? "" : String(settings.height)}
+                    onChange={(_, d) =>
+                      onChange({ height: Number(d.value) || 0 })
+                    }
+                    contentBefore={<Text size={200}>H</Text>}
+                  />
+                </div>
+                <Checkbox
+                  checked={settings.maintainAspect}
+                  onChange={(_, d) =>
+                    onChange({ maintainAspect: d.checked === true })
+                  }
+                  label={t("optMaintainAspect")}
+                />
+
+                <Divider />
+
+                <Field label={t("optVideoFrameRate")}>
+                  <Dropdown
+                    value={settings.videoFrameRate}
+                    selectedOptions={[settings.videoFrameRate]}
+                    onOptionSelect={(_, d) =>
+                      onChange({
+                        videoFrameRate:
+                          d.optionValue as ConvertSettings["videoFrameRate"],
+                      })
+                    }
+                  >
+                    {(["auto", "24", "25", "30", "60"] as const).map((f) => (
+                      <Option key={f} value={f}>
+                        {f === "auto" ? t("codecAuto") : `${f} fps`}
+                      </Option>
+                    ))}
+                  </Dropdown>
+                </Field>
+
+                <Checkbox
+                  checked={settings.grayscale}
+                  onChange={(_, d) =>
+                    onChange({ grayscale: d.checked === true })
+                  }
+                  label={t("optGrayscale")}
+                />
+
+                {settings.format === "gif" && (
+                  <>
+                    <Divider />
+                    <Text className={styles.sectionLabel}>
+                      {t("optGifSection")}
+                    </Text>
+
+                    <Field label={t("optGifMaxColors")}>
+                      <Dropdown
+                        value={String(settings.gifMaxColors)}
+                        selectedOptions={[String(settings.gifMaxColors)]}
+                        onOptionSelect={(_, d) =>
+                          onChange({
+                            gifMaxColors: Number(
+                              d.optionValue,
+                            ) as ConvertSettings["gifMaxColors"],
+                          })
+                        }
+                      >
+                        {([256, 128, 64, 32, 16] as const).map((n) => (
+                          <Option key={n} value={String(n)} text={String(n)}>
+                            {n}
+                          </Option>
+                        ))}
+                      </Dropdown>
+                    </Field>
+
+                    <Field label={t("optGifDither")}>
+                      <Dropdown
+                        value={settings.gifDither}
+                        selectedOptions={[settings.gifDither]}
+                        onOptionSelect={(_, d) =>
+                          onChange({
+                            gifDither:
+                              d.optionValue as ConvertSettings["gifDither"],
+                          })
+                        }
+                      >
+                        <Option value="auto">{t("codecAuto")}</Option>
+                        <Option value="bayer">{t("ditherBayer")}</Option>
+                        <Option value="floyd_steinberg">
+                          {t("ditherFloydSteinberg")}
+                        </Option>
+                        <Option value="sierra2_4a">{t("ditherSierra")}</Option>
+                        <Option value="none">{t("ditherNone")}</Option>
+                      </Dropdown>
+                    </Field>
+                  </>
+                )}
+              </>
+            )}
+
+            {/* ── PDF section (for image & animated output) ────────────── */}
+            {hasPdf && (isImage || isAnimated) && (
               <>
                 <Divider />
                 <Text className={styles.sectionLabel}>

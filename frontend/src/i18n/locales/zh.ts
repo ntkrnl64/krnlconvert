@@ -50,6 +50,16 @@ export default {
   optPdfRangeCustom: "自定义（例如 1-3,5）",
   optPdfRangeCustomPlaceholder: "1-3,5,7",
 
+  // Animated options
+  optAnimatedSection: "动图选项",
+  optGifSection: "GIF 选项",
+  optGifMaxColors: "最大颜色数",
+  optGifDither: "抖动算法",
+  ditherBayer: "Bayer（有序）",
+  ditherFloydSteinberg: "Floyd-Steinberg",
+  ditherSierra: "Sierra",
+  ditherNone: "无",
+
   // Video options
   optVideoSection: "视频选项",
   optVideoCodec: "视频编解码器",
