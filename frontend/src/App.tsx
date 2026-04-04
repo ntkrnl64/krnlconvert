@@ -168,24 +168,26 @@ export function App({ theme, onToggleTheme }: AppProps) {
       ),
     [files],
   );
-  const hasMedia = useMemo(
-    () =>
+  const needsFFmpegEngine = useMemo(() => {
+    const outCat = FORMAT_INFO[settings.format].category;
+    return (
+      (outCat !== "image" && files.length > 0) ||
       files.some(
         (f) =>
           f.isVideo ||
           f.isAudio ||
           (f.forcedInputFormat !== "auto" &&
             INPUT_FORMAT_INFO[f.forcedInputFormat].engine === "ffmpeg"),
-      ),
-    [files],
-  );
+      )
+    );
+  }, [files, settings.format]);
 
   // Auto-load FFmpeg when a video/audio file is added
   useEffect(() => {
-    if (hasMedia && ffmpegStatus === "idle") {
+    if (needsFFmpegEngine && ffmpegStatus === "idle") {
       loadFFmpeg();
     }
-  }, [hasMedia, ffmpegStatus, loadFFmpeg]);
+  }, [needsFFmpegEngine, ffmpegStatus, loadFFmpeg]);
 
   // ── File management ─────────────────────────────────────────────────────────
 
@@ -254,13 +256,16 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
     // Ensure FFmpeg is ready if any file needs it
     let ff = ffmpeg;
-    const needsFFmpeg = pending.some(
-      (f) =>
-        f.isVideo ||
-        f.isAudio ||
-        (f.forcedInputFormat !== "auto" &&
-          INPUT_FORMAT_INFO[f.forcedInputFormat].engine === "ffmpeg"),
-    );
+    const outCat = FORMAT_INFO[settings.format].category;
+    const needsFFmpeg =
+      outCat !== "image" ||
+      pending.some(
+        (f) =>
+          f.isVideo ||
+          f.isAudio ||
+          (f.forcedInputFormat !== "auto" &&
+            INPUT_FORMAT_INFO[f.forcedInputFormat].engine === "ffmpeg"),
+      );
     if (needsFFmpeg && !ff) {
       ff = await loadFFmpeg();
     }

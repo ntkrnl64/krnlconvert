@@ -434,12 +434,14 @@ export function useConversion() {
       }
 
       // ── Image / SVG (WASM) ────────────────────────────────────────────────
+      // Static image → animated/video/audio: route through FFmpeg
       const outCat = FORMAT_INFO[settings.format].category;
-      if (outCat === "video" || outCat === "audio") {
-        throw new Error("Image to video/audio conversion is not supported");
-      }
-      if (outCat === "animated") {
-        throw new Error("Animated output from static images is not supported");
+      if (outCat === "animated" || outCat === "video" || outCat === "audio") {
+        if (!ffmpeg) throw new Error("FFmpeg not loaded");
+        const blob = await convertMediaFile(item.file, settings, ffmpeg, (p) =>
+          onProgress?.(item.id, p),
+        );
+        return { blobs: [blob], names: [`${baseName}.${ext}`] };
       }
       if (!wasm)
         throw new Error(
