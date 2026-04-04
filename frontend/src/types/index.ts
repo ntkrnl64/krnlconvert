@@ -363,6 +363,8 @@ export const DEFAULT_METADATA: AudioMetadata = {
 
 export interface ConvertSettings {
   format: OutputFormat;
+  // Global input format override — applied to newly added files
+  inputFormatOverride: InputFormatOverride;
   // Image options (WASM)
   quality: number;
   pngCompression: number;
@@ -393,6 +395,7 @@ export interface ConvertSettings {
 
 export const DEFAULT_SETTINGS: ConvertSettings = {
   format: "png",
+  inputFormatOverride: "auto",
   quality: 85,
   pngCompression: 1,
   width: 0,

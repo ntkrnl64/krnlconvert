@@ -101,6 +101,7 @@ export default {
   codecOpus: "Opus",
 
   // Input format override
+  inputFormatGlobal: "Input format",
   inputFormatLabel: "Treat as:",
   inputFormatAuto: "Auto-detect",
   inputFormatOther: "Other",

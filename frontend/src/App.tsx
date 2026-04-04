@@ -23,6 +23,7 @@ import { useConversion } from "./hooks/useConversion";
 import { Header } from "./components/Header";
 import { DropZone } from "./components/DropZone";
 import { FormatSelector } from "./components/FormatSelector";
+import { InputFormatSelector } from "./components/InputFormatSelector";
 import { AdvancedOptions } from "./components/AdvancedOptions";
 import { FileList } from "./components/FileList";
 import {
@@ -188,36 +189,39 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
   // ── File management ─────────────────────────────────────────────────────────
 
-  const handleFiles = useCallback((newFiles: File[]) => {
-    const items: FileItem[] = newFiles.map((f) => {
-      const isApng =
-        f.type === "image/apng" || f.name.toLowerCase().endsWith(".apng");
-      const isVideo = f.type.startsWith("video/") || isApng;
-      const isAudio = f.type.startsWith("audio/");
-      const isPdf = f.type === "application/pdf";
-      return {
-        id: makeId(),
-        file: f,
-        isPdf,
-        isVideo,
-        isAudio,
-        category: isPdf
-          ? "pdf"
-          : isVideo
-            ? "video"
-            : isAudio
-              ? "audio"
-              : "image",
-        inputFormat: detectInputFormat(f),
-        forcedInputFormat: "auto" as const,
-        status: "pending",
-        previewUrl: f.type.startsWith("image/")
-          ? URL.createObjectURL(f)
-          : undefined,
-      } as FileItem;
-    });
-    setFiles((prev) => [...prev, ...items]);
-  }, []);
+  const handleFiles = useCallback(
+    (newFiles: File[]) => {
+      const items: FileItem[] = newFiles.map((f) => {
+        const isApng =
+          f.type === "image/apng" || f.name.toLowerCase().endsWith(".apng");
+        const isVideo = f.type.startsWith("video/") || isApng;
+        const isAudio = f.type.startsWith("audio/");
+        const isPdf = f.type === "application/pdf";
+        return {
+          id: makeId(),
+          file: f,
+          isPdf,
+          isVideo,
+          isAudio,
+          category: isPdf
+            ? "pdf"
+            : isVideo
+              ? "video"
+              : isAudio
+                ? "audio"
+                : "image",
+          inputFormat: detectInputFormat(f),
+          forcedInputFormat: settings.inputFormatOverride,
+          status: "pending",
+          previewUrl: f.type.startsWith("image/")
+            ? URL.createObjectURL(f)
+            : undefined,
+        } as FileItem;
+      });
+      setFiles((prev) => [...prev, ...items]);
+    },
+    [settings.inputFormatOverride],
+  );
 
   const handleRemove = useCallback((id: string) => {
     setFiles((prev) => {
@@ -334,7 +338,23 @@ export function App({ theme, onToggleTheme }: AppProps) {
   }, [files, settings.format, wasm]);
 
   const patchSettings = useCallback((patch: Partial<ConvertSettings>) => {
-    setSettings((s) => ({ ...s, ...patch }));
+    setSettings((s) => {
+      const next = { ...s, ...patch };
+      // When global input format override changes, apply to all pending files
+      if (
+        patch.inputFormatOverride !== undefined &&
+        patch.inputFormatOverride !== s.inputFormatOverride
+      ) {
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.status === "pending"
+              ? { ...f, forcedInputFormat: patch.inputFormatOverride! }
+              : f,
+          ),
+        );
+      }
+      return next;
+    });
   }, []);
 
   const doneCount = files.filter((f) => f.status === "done").length;
@@ -354,6 +374,12 @@ export function App({ theme, onToggleTheme }: AppProps) {
 
           {/* Settings row */}
           <div className={styles.settingsRow}>
+            <div className={styles.formatFlex}>
+              <InputFormatSelector
+                value={settings.inputFormatOverride}
+                onChange={(f) => patchSettings({ inputFormatOverride: f })}
+              />
+            </div>
             <div className={styles.formatFlex}>
               <FormatSelector
                 value={settings.format}

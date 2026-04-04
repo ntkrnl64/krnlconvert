@@ -98,6 +98,7 @@ export default {
   codecOpus: "Opus",
 
   // Input format override
+  inputFormatGlobal: "输入格式",
   inputFormatLabel: "视为：",
   inputFormatAuto: "自动检测",
   inputFormatOther: "其他",
